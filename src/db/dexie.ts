@@ -1,9 +1,11 @@
 import Dexie, { type Table } from 'dexie';
 
 export type MemberRole = 'md' | 'collaborator' | 'viewer';
+export type ChurchRole = 'admin' | 'leader' | 'member';
 
 export interface LocalSongbank {
   id: string;
+  churchId?: string;
   name: string;
   mdMasterCode?: string;
   collabCode?: string;
@@ -69,17 +71,90 @@ export interface LocalSetlist {
   syncStatus: 'synced' | 'pending';
 }
 
+export interface LocalChurch {
+  id: string;
+  name: string;
+  location: string;
+  adminCode?: string;
+  leaderCode?: string;
+  memberCode: string;
+  createdAt: string;
+  syncStatus: 'synced' | 'pending_create' | 'pending_update';
+}
+
+export interface LocalChurchMembership {
+  churchId: string;
+  memberId: string;
+  deviceId: string;
+  stageName: string;
+  role: ChurchRole;
+  lastSeen: string;
+}
+
+export interface LocalChurchSinger {
+  id: string;
+  churchId: string;
+  name: string;
+  vocalTag: string;
+  createdAt: string;
+  syncStatus: 'synced' | 'pending';
+}
+
+export interface LocalChurchSong {
+  id: string;
+  churchId: string;
+  title: string;
+  artist: string;
+  defaultKey: string;
+  tempoBpm: number;
+  chordproContent: string;
+  addedByName: string;
+  updatedAt: string;
+  syncStatus: 'synced' | 'pending';
+}
+
+export interface LocalSingerSongKey {
+  id: string;
+  churchId: string;
+  churchSongId: string;
+  singerId: string;
+  preferredKey: string;
+  capoFret: number;
+  notes: string;
+  lastSungAt?: string;
+  timesSung: number;
+  updatedAt: string;
+  syncStatus: 'synced' | 'pending';
+}
+
 export type MutationOperation =
   | 'CREATE_SONGBANK'
   | 'UPSERT_SONG'
   | 'DELETE_SONG'
   | 'UPSERT_SETLIST'
-  | 'DELETE_SETLIST';
+  | 'DELETE_SETLIST'
+  | 'CREATE_CHURCH'
+  | 'CREATE_CHURCH_SONGBANK'
+  | 'UPSERT_CHURCH_SINGER'
+  | 'DELETE_CHURCH_SINGER'
+  | 'UPSERT_CHURCH_SONG'
+  | 'DELETE_CHURCH_SONG'
+  | 'UPSERT_SINGER_KEY'
+  | 'DELETE_SINGER_KEY'
+  | 'LOG_SONG_SUNG';
 
 export interface MutationQueueItem {
   id?: number;
-  entityType: 'songbank' | 'song' | 'setlist';
+  entityType:
+    | 'songbank'
+    | 'song'
+    | 'setlist'
+    | 'church'
+    | 'church_singer'
+    | 'church_song'
+    | 'singer_key';
   entityId: string;
+  /** Scope ID: songbankId for Songbank mutations, or churchId for Church mutations */
   songbankId: string;
   operation: MutationOperation;
   payload: Record<string, unknown>;
@@ -95,6 +170,11 @@ export class SyncChordDB extends Dexie {
   songs!: Table<LocalSong, string>;
   setlists!: Table<LocalSetlist, string>;
   mutationQueue!: Table<MutationQueueItem, number>;
+  churches!: Table<LocalChurch, string>;
+  churchMemberships!: Table<LocalChurchMembership, string>;
+  churchSingers!: Table<LocalChurchSinger, string>;
+  churchSongs!: Table<LocalChurchSong, string>;
+  singerSongKeys!: Table<LocalSingerSongKey, string>;
 
   constructor(name = 'SyncChordDB') {
     super(name);
@@ -105,6 +185,20 @@ export class SyncChordDB extends Dexie {
       songs: 'id, songbankId, title, updatedAt, syncStatus',
       setlists: 'id, songbankId, updatedAt, syncStatus',
       mutationQueue: '++id, songbankId, entityId, operation, createdAt',
+    });
+
+    this.version(2).stores({
+      songbanks: 'id, churchId, viewCode, syncStatus, createdAt',
+      memberships: 'songbankId, memberId, role',
+      rosterCache: 'id, songbankId, memberId',
+      songs: 'id, songbankId, title, updatedAt, syncStatus',
+      setlists: 'id, songbankId, updatedAt, syncStatus',
+      mutationQueue: '++id, songbankId, entityId, operation, createdAt',
+      churches: 'id, memberCode, syncStatus, createdAt',
+      churchMemberships: 'churchId, memberId, role',
+      churchSingers: 'id, churchId, name, syncStatus',
+      churchSongs: 'id, churchId, title, updatedAt, syncStatus',
+      singerSongKeys: 'id, churchId, churchSongId, singerId, lastSungAt, syncStatus',
     });
   }
 }
@@ -142,6 +236,31 @@ export async function purgeSongbankLocal(database: SyncChordDB, songbankId: stri
       await database.songs.where('songbankId').equals(songbankId).delete();
       await database.setlists.where('songbankId').equals(songbankId).delete();
       await database.mutationQueue.where('songbankId').equals(songbankId).delete();
+    },
+  );
+}
+
+/**
+ * Atomically removes a church, its singers, master songs, singer keys, and church queue entries.
+ */
+export async function purgeChurchLocal(database: SyncChordDB, churchId: string): Promise<void> {
+  await database.transaction(
+    'rw',
+    [
+      database.churches,
+      database.churchMemberships,
+      database.churchSingers,
+      database.churchSongs,
+      database.singerSongKeys,
+      database.mutationQueue,
+    ],
+    async () => {
+      await database.churches.delete(churchId);
+      await database.churchMemberships.delete(churchId);
+      await database.churchSingers.where('churchId').equals(churchId).delete();
+      await database.churchSongs.where('churchId').equals(churchId).delete();
+      await database.singerSongKeys.where('churchId').equals(churchId).delete();
+      await database.mutationQueue.where('songbankId').equals(churchId).delete();
     },
   );
 }

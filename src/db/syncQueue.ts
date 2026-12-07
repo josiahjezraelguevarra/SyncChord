@@ -2,7 +2,7 @@ import type { MutationOperation, MutationQueueItem, SyncChordDB } from '../db/de
 import type { RpcClient } from '../lib/supabase';
 
 export interface EnqueueMutationInput {
-  entityType: 'songbank' | 'song' | 'setlist';
+  entityType: MutationQueueItem['entityType'];
   entityId: string;
   songbankId: string;
   operation: MutationOperation;
@@ -112,6 +112,95 @@ async function dispatchMutation(
         p_setlist_id: item.entityId,
       });
 
+    case 'CREATE_CHURCH':
+      return client.rpc('create_church', {
+        p_id: item.entityId,
+        p_name: p.name,
+        p_location: p.location ?? '',
+        p_admin_code: p.adminCode,
+        p_leader_code: p.leaderCode,
+        p_member_code: p.memberCode,
+        p_device_id: deviceId,
+        p_stage_name: p.stageName,
+      });
+
+    case 'CREATE_CHURCH_SONGBANK':
+      return client.rpc('create_church_songbank', {
+        p_church_id: item.songbankId,
+        p_id: item.entityId,
+        p_name: p.name,
+        p_md_code: p.mdMasterCode,
+        p_collab_code: p.collabCode,
+        p_view_code: p.viewCode,
+        p_device_id: deviceId,
+        p_stage_name: p.stageName,
+        p_realtime_topic: p.realtimeTopic ?? null,
+      });
+
+    case 'UPSERT_CHURCH_SINGER':
+      return client.rpc('upsert_church_singer', {
+        p_church_id: item.songbankId,
+        p_device_id: deviceId,
+        p_singer_id: item.entityId,
+        p_name: p.name,
+        p_vocal_tag: p.vocalTag ?? '',
+      });
+
+    case 'DELETE_CHURCH_SINGER':
+      return client.rpc('delete_church_singer', {
+        p_church_id: item.songbankId,
+        p_device_id: deviceId,
+        p_singer_id: item.entityId,
+      });
+
+    case 'UPSERT_CHURCH_SONG':
+      return client.rpc('upsert_church_song', {
+        p_church_id: item.songbankId,
+        p_device_id: deviceId,
+        p_song_id: item.entityId,
+        p_title: p.title,
+        p_artist: p.artist ?? '',
+        p_default_key: p.defaultKey ?? 'C',
+        p_tempo_bpm: p.tempoBpm ?? 120,
+        p_chordpro_content: p.chordproContent ?? '',
+      });
+
+    case 'DELETE_CHURCH_SONG':
+      return client.rpc('delete_church_song', {
+        p_church_id: item.songbankId,
+        p_device_id: deviceId,
+        p_song_id: item.entityId,
+      });
+
+    case 'UPSERT_SINGER_KEY':
+      return client.rpc('upsert_singer_song_key', {
+        p_church_id: item.songbankId,
+        p_device_id: deviceId,
+        p_key_id: item.entityId,
+        p_church_song_id: p.churchSongId,
+        p_singer_id: p.singerId,
+        p_preferred_key: p.preferredKey,
+        p_capo_fret: p.capoFret ?? 0,
+        p_notes: p.notes ?? '',
+        p_last_sung_at: p.lastSungAt ?? null,
+        p_times_sung: p.timesSung ?? 0,
+      });
+
+    case 'DELETE_SINGER_KEY':
+      return client.rpc('delete_singer_song_key', {
+        p_church_id: item.songbankId,
+        p_device_id: deviceId,
+        p_key_id: item.entityId,
+      });
+
+    case 'LOG_SONG_SUNG':
+      return client.rpc('log_church_song_sung', {
+        p_church_id: item.songbankId,
+        p_device_id: deviceId,
+        p_key_id: item.entityId,
+        p_sung_date: p.sungDate ?? null,
+      });
+
     default:
       return { error: { message: `Unsupported mutation operation: ${String(item.operation)}` } };
   }
@@ -132,6 +221,14 @@ async function markEntitySyncedIfClean(
     await database.songs.update(item.entityId, { syncStatus: 'synced' });
   } else if (item.entityType === 'setlist' && item.operation !== 'DELETE_SETLIST') {
     await database.setlists.update(item.entityId, { syncStatus: 'synced' });
+  } else if (item.entityType === 'church') {
+    await database.churches.update(item.entityId, { syncStatus: 'synced' });
+  } else if (item.entityType === 'church_singer' && item.operation !== 'DELETE_CHURCH_SINGER') {
+    await database.churchSingers.update(item.entityId, { syncStatus: 'synced' });
+  } else if (item.entityType === 'church_song' && item.operation !== 'DELETE_CHURCH_SONG') {
+    await database.churchSongs.update(item.entityId, { syncStatus: 'synced' });
+  } else if (item.entityType === 'singer_key' && item.operation !== 'DELETE_SINGER_KEY') {
+    await database.singerSongKeys.update(item.entityId, { syncStatus: 'synced' });
   }
 }
 
@@ -168,7 +265,7 @@ export async function flushMutationQueue(
       const { error } = await dispatchMutation(client, deviceId, item);
       if (error) {
         failed += 1;
-        if (item.operation === 'CREATE_SONGBANK') {
+        if (item.operation === 'CREATE_SONGBANK' || item.operation === 'CREATE_CHURCH') {
           blockedBankIds.add(item.songbankId);
         }
         if (item.id !== undefined) {
@@ -187,7 +284,7 @@ export async function flushMutationQueue(
       succeeded += 1;
     } catch (err: unknown) {
       failed += 1;
-      if (item.operation === 'CREATE_SONGBANK') {
+      if (item.operation === 'CREATE_SONGBANK' || item.operation === 'CREATE_CHURCH') {
         blockedBankIds.add(item.songbankId);
       }
       const message = err instanceof Error ? err.message : 'Network error during sync';

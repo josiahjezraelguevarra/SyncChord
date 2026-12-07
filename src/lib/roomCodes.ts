@@ -1,4 +1,4 @@
-import type { LocalSongbank, MemberRole } from '../db/dexie';
+import type { ChurchRole, LocalChurch, LocalSongbank, MemberRole } from '../db/dexie';
 
 const UNAMBIGUOUS_ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
 
@@ -8,10 +8,22 @@ const ROLE_RANK: Record<MemberRole, number> = {
   md: 2,
 };
 
+const CHURCH_ROLE_RANK: Record<ChurchRole, number> = {
+  member: 0,
+  leader: 1,
+  admin: 2,
+};
+
 export interface SongbankCodeBundle {
   mdMasterCode: string;
   collabCode: string;
   viewCode: string;
+}
+
+export interface ChurchCodeBundle {
+  adminCode: string;
+  leaderCode: string;
+  memberCode: string;
 }
 
 function randomSegment(length = 4): string {
@@ -105,4 +117,76 @@ export function redactSongbankForRole(bank: LocalSongbank, role: MemberRole): Lo
     mdMasterCode: role === 'md' ? bank.mdMasterCode : undefined,
     collabCode: role === 'md' || role === 'collaborator' ? bank.collabCode : undefined,
   };
+}
+
+/**
+ * Generates three distinct, ambiguity-free Church access codes (CH-XXXX, LEAD-XXXX, TEAM-XXXX).
+ */
+export function generateChurchCodes(): ChurchCodeBundle {
+  const adminSuffix = randomSegment(4);
+  let leaderSuffix = randomSegment(4);
+  while (leaderSuffix === adminSuffix) {
+    leaderSuffix = randomSegment(4);
+  }
+  let memberSuffix = randomSegment(4);
+  while (memberSuffix === adminSuffix || memberSuffix === leaderSuffix) {
+    memberSuffix = randomSegment(4);
+  }
+
+  return {
+    adminCode: `CH-${adminSuffix}`,
+    leaderCode: `LEAD-${leaderSuffix}`,
+    memberCode: `TEAM-${memberSuffix}`,
+  };
+}
+
+/**
+ * Validates that a code matches SyncChord's Church code format.
+ */
+export function isValidChurchCodeFormat(input: string): boolean {
+  const normalized = normalizeRoomCode(input);
+  return /^(CH|LEAD|TEAM)-[A-Z0-9]{4,8}$/.test(normalized);
+}
+
+/**
+ * Classifies a room code as either a Church code or a Songbank code (or null if invalid).
+ */
+export function classifyRoomCode(input: string): 'church' | 'songbank' | null {
+  if (isValidChurchCodeFormat(input)) {
+    return 'church';
+  }
+  if (isValidRoomCodeFormat(input)) {
+    return 'songbank';
+  }
+  return null;
+}
+
+/**
+ * Monotonically upgrades Church roles (member -> leader -> admin) and never downgrades.
+ */
+export function computeUpgradedChurchRole(
+  existing: ChurchRole,
+  incoming: ChurchRole,
+): ChurchRole {
+  return CHURCH_ROLE_RANK[incoming] > CHURCH_ROLE_RANK[existing] ? incoming : existing;
+}
+
+/**
+ * Strips privileged Church codes based on the caller's Church role.
+ */
+export function redactChurchForRole(church: LocalChurch, role: ChurchRole): LocalChurch {
+  return {
+    ...church,
+    adminCode: role === 'admin' ? church.adminCode : undefined,
+    leaderCode: role === 'admin' || role === 'leader' ? church.leaderCode : undefined,
+  };
+}
+
+/**
+ * Maps a Church role to the inherited Songbank role for Songbanks owned by that Church.
+ */
+export function mapChurchRoleToSongbankRole(role: ChurchRole): MemberRole {
+  if (role === 'admin') return 'md';
+  if (role === 'leader') return 'collaborator';
+  return 'viewer';
 }

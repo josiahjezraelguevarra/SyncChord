@@ -78,3 +78,26 @@ This document tracks implementation progress across all 6 vertical-slice sprints
 - [x] **SC-703:** Dedicated legal & storage control pages (`src/pages/PrivacyPolicyPage.tsx`, `src/pages/TermsPage.tsx`, `src/pages/CookiesPolicyPage.tsx`)
 - [x] **SC-704:** Routing updates (`src/App.tsx`), PWA `start_url: '/app'` (`vite.config.ts`), workspace back-links, and `prefers-reduced-motion` CSS polish
 - [x] **SC-705:** Vitest suite (`src/components/public/__tests__/CookieConsentBanner.test.tsx`, `src/pages/__tests__/LandingAndLegal.test.tsx`) + build verification
+
+---
+
+## Sprint 8 — Church Data Layer, Hardened SQL Migration, Dexie v2 & Offline Sync
+**Goal:** Complete additive Supabase SQL schema & RPCs, non-destructive Dexie v2 upgrade, Church room code helpers, offline FIFO sync support, local-first Church API, and Vitest coverage.
+
+- [x] **SC-801:** Additive SQL migration (`supabase/migrations/002_church_repo.sql`) with `churches`, `church_devices`, `church_singers`, `church_songs`, `church_song_singer_keys`, and `songbanks.church_id`
+- [x] **SC-802:** Non-destructive Dexie v2 schema & `purgeChurchLocal` (`src/db/dexie.ts`)
+- [x] **SC-803:** Church room code helpers (`CH-`, `LEAD-`, `TEAM-`), role classifier, monotonic upgrade, redaction & Songbank role mapping (`src/lib/roomCodes.ts`)
+- [x] **SC-804:** Extend `syncQueue.ts` + implement local-first `churchApi.ts` (`pullChurchSongToSongbank`, `saveSongbankSongToChurchRepo`, `transposeChordProText`)
+- [x] **SC-805:** Vitest suite (`src/lib/__tests__/churchApi.test.ts` + `roomCodes.test.ts`)
+
+---
+
+## Sprint 9 — Church Hub UI, Singer Keys Explorer & Songbank Pull/Push Integration
+**Goal:** Musician-friendly UI for creating/joining Churches, browsing master songs by Song or by Singer, logging singer keys & sung history, and pulling/pushing songs with Church Songbanks.
+
+- [ ] **SC-901:** `CreateChurchModal.tsx` + unified code join & "Your Churches" section on `/app` (`src/pages/HomePage.tsx`)
+- [ ] **SC-902:** `ChurchHubPage.tsx` (Master Songs, Singers directory + repertoire, Church Songbanks) & `ChurchShareCodesModal.tsx`
+- [ ] **SC-903:** `SingerKeyModal.tsx` (auto-creating singer input, key, capo, notes, last sung) & `ChurchSongEditorPage.tsx`
+- [ ] **SC-904:** `PullFromChurchModal.tsx` + Church breadcrumb, Import from Church Repo, and Save to Church Repo in `SongbankPage.tsx`
+- [ ] **SC-905:** Wire `/church/:churchId`, `/church/:churchId/song/new`, and `/church/:churchId/song/:songId/edit` in `src/App.tsx`
+- [ ] **SC-906:** Vitest UI suite (`src/pages/__tests__/ChurchHub.test.tsx`), final build verification, and push to GitHub `origin/dev`

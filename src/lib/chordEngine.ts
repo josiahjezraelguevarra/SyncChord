@@ -620,3 +620,27 @@ export function parseChordProToSections(
 
   return sections.filter((s) => s.lines.length > 0 || sections.length === 1);
 }
+
+/**
+ * Transposes every inline `[Chord]` tag inside a raw ChordPro string from `fromKey` to `toKey`,
+ * leaving directives like `{comment: ...}` untouched.
+ */
+export function transposeChordProText(
+  content: string,
+  fromKey: string,
+  toKey: string,
+  accidentalPref: AccidentalPref = 'auto',
+): string {
+  const shift = semitonesBetweenKeys(fromKey, toKey);
+  if (shift === 0 && accidentalPref === 'auto') {
+    return content;
+  }
+  const preferFlats = resolvePreferFlats(toKey, accidentalPref);
+  return content.replace(/\[([^\]]+)\]/g, (_full, inner: string) => {
+    const trimmed = inner.trim();
+    if (!CHORD_TOKEN_REGEX.test(trimmed)) {
+      return `[${inner}]`;
+    }
+    return `[${transposeChord(trimmed, shift, preferFlats)}]`;
+  });
+}
