@@ -1,0 +1,69 @@
+# SyncChord v1 — 6-Sprint Development Tracker
+
+This document tracks implementation progress across all 6 vertical-slice sprints on the `dev` branch.
+
+---
+
+## Sprint 1 — Foundation, PWA Shell, Local Offline DB & Cloudflare Setup
+**Goal:** Bootable offline-capable React 19 + Tailwind + Vite PWA with Dexie.js persistence, device identity, Cloudflare Workers Static Assets config, and Vitest test harness.
+
+- [x] **SC-101:** Project scaffold (`package.json`, `tsconfig.json`, `vite.config.ts`, `index.html`, `src/main.tsx`, `src/App.tsx`, `src/index.css`) + `docs/SPRINT_PLAN.md`
+- [x] **SC-102:** PWA & Workbox offline shell (`vite-plugin-pwa`, precache + SPA navigation fallback, `public/favicon.svg`, `public/pwa-192x192.png`, `public/pwa-512x512.png`)
+- [x] **SC-103:** Cloudflare Workers Static Assets (`wrangler.jsonc` with `assets.directory: "./dist"` & `not_found_handling: "single-page-application"`, observability enabled), `.env.example`, and `.github/workflows/supabase-keepalive.yml`
+- [x] **SC-104:** Persistent device identity (`src/lib/deviceIdentity.ts` — UUID `deviceId`, `stageName`, theme & stage prefs with safe fallback)
+- [x] **SC-105:** Dexie.js schema & repository layer (`src/db/dexie.ts`, `src/db/__tests__/dexie.test.ts` with `fake-indexeddb`)
+
+---
+
+## Sprint 2 — Hardened Supabase Backend, Offline Sync Queue & Zero-Login Home Entry
+**Goal:** Production-hardened SQL migration, graceful local-only fallback when `.env` is unset, FIFO offline mutation queue, and full Create/Join/Offline-Cache flow on `HomePage`.
+
+- [ ] **SC-201:** Hardened SQL schema & RPCs (`supabase/migrations/001_initial_schema.sql` — 5 tables, zero public `SELECT` RLS, 9 `SECURITY DEFINER` RPCs)
+- [ ] **SC-202:** Typed Supabase client, RPC wrappers & unambiguous room code generator (`src/lib/supabase.ts`, `src/lib/roomCodes.ts`, `src/lib/api.ts`)
+- [ ] **SC-203:** Background FIFO mutation queue (`src/db/syncQueue.ts`, `src/db/__tests__/syncQueue.test.ts`)
+- [ ] **SC-204:** Zero-login Home Page (`src/pages/HomePage.tsx`, `src/components/home/CreateSongbankModal.tsx`)
+- [ ] **SC-205:** Sprint 2 Vitest coverage (`src/lib/__tests__/roomCodes.test.ts`, `src/db/__tests__/syncQueue.test.ts`)
+
+---
+
+## Sprint 3 — Chord Engine, Dual-Mode Song Editor & Paste Auto-Import
+**Goal:** Musician-grade ChordPro engine with key-aware transposition, Capo math, Nashville Numbers, pasted Chords-Over-Lyrics auto-conversion, and both Tap-to-Drop and Raw ChordPro editors.
+
+- [ ] **SC-301:** Core Chord Engine (`src/lib/chordEngine.ts` — `chordsheetjs`, sections, 12-key enharmonic transposition, Capo, Nashville Numbers, diatonic palette)
+- [ ] **SC-302:** Chords-Over-Lyrics paste auto-converter (`src/lib/chordEngine.ts`)
+- [ ] **SC-303:** Visual Tap-to-Drop Editor (`src/components/editor/TapToDropEditor.tsx`)
+- [ ] **SC-304:** Raw ChordPro Editor & Song Editor Page (`src/components/editor/RawChordProEditor.tsx`, `src/pages/SongEditorPage.tsx`)
+- [ ] **SC-305:** Comprehensive Chord Engine Vitest suite (`src/lib/__tests__/chordEngine.test.ts`)
+
+---
+
+## Sprint 4 — Songbank Library, Setlist Builder, Share Codes & MD Roster
+**Goal:** Full Songbank management with searchable song catalog, ordered gig Setlists with per-gig key overrides, role-redacted Share Codes modal, and MD granular permission controls.
+
+- [ ] **SC-401:** Songbank Library Page (`src/pages/SongbankPage.tsx`)
+- [ ] **SC-402:** Gig Setlist Builder (`src/components/bank/SetlistBuilder.tsx`)
+- [ ] **SC-403:** Role-Redacted Share Codes Modal (`src/components/bank/ShareCodesModal.tsx`)
+- [ ] **SC-404:** MD Roster & Permission Modal (`src/components/bank/RosterModal.tsx`) + Vitest tests (`src/components/bank/__tests__/permissions.test.ts`)
+
+---
+
+## Sprint 5 — Dual-Bridge Sync Engine (Supabase Realtime + Mesh QR WebRTC + P2P Song Sync)
+**Goal:** End-to-end Online, Offline Hotspot Mesh, and Mixed Relay Bridge synchronization with automatic P2P song/setlist hydration.
+
+- [ ] **SC-501:** Unified `SyncPacket` protocol & 12 KB chunker (`src/sync/types.ts`, `src/sync/chunkTransfer.ts`)
+- [ ] **SC-502:** SDP Compressor (`src/lib/sdpCompressor.ts` — `host` LAN + `.local` mDNS preservation, `pako` + Base64URL)
+- [ ] **SC-503:** Mesh-capable WebRTC DataChannel manager (`src/sync/webrtcQrTransport.ts`)
+- [ ] **SC-504:** Supabase Realtime Transport (`src/sync/supabaseTransport.ts`)
+- [ ] **SC-505:** Dual-Bridge Orchestrator (`src/sync/useDualBridgeSync.ts`)
+- [ ] **SC-506:** Offline QR / Copy-Paste Pairing UI & `/pair` route (`src/components/stage/OfflineQrModal.tsx`, `src/pages/PairRedirectPage.tsx`) + Vitest simulation suite (`src/sync/__tests__/`)
+
+---
+
+## Sprint 6 — Live Stage Performance View, Musician Polish & Production Hardening
+**Goal:** Distraction-free live performance screen with local overrides (Capo, NNS, Lock View), section jumping, Screen Wake Lock, auto-scroll, and production PWA + Cloudflare verification.
+
+- [ ] **SC-601:** Chord Sheet Viewer (`src/components/stage/ChordSheetViewer.tsx`)
+- [ ] **SC-602:** Key Transpose & Local Override Bar (`src/components/stage/KeyTransposeBar.tsx`)
+- [ ] **SC-603:** Wake Lock & Smooth Auto-Scroll Hooks (`src/hooks/useWakeLock.ts`, `src/hooks/useAutoScroll.ts`)
+- [ ] **SC-604:** Live Stage Page (`src/pages/LiveStagePage.tsx`)
+- [ ] **SC-605:** Final Vitest suite (`src/components/stage/__tests__/`, `src/hooks/__tests__/`), production `npm run build`, offline PWA reload check, and Cloudflare `wrangler` validation

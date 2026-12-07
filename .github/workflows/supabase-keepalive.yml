@@ -1,0 +1,36 @@
+name: Supabase Keep-Alive Ping
+
+on:
+  schedule:
+    # Runs every 5 days at 00:00 UTC to prevent Supabase free-tier 7-day inactivity pausing
+    - cron: '0 0 */5 * *'
+  workflow_dispatch:
+
+jobs:
+  keepalive:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping Supabase keepalive_ping RPC
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
+            echo "SUPABASE_URL or SUPABASE_ANON_KEY secret is not configured; skipping keepalive ping."
+            exit 0
+          fi
+
+          status=$(curl -sS -o /tmp/keepalive.json -w "%{http_code}" \
+            -X POST "${SUPABASE_URL%/}/rest/v1/rpc/keepalive_ping" \
+            -H "apikey: ${SUPABASE_ANON_KEY}" \
+            -H "Authorization: Bearer ${SUPABASE_ANON_KEY}" \
+            -H "Content-Type: application/json" \
+            -d '{}')
+
+          echo "Supabase keepalive HTTP status: ${status}"
+          cat /tmp/keepalive.json || true
+
+          if [ "$status" -lt 200 ] || [ "$status" -ge 300 ]; then
+            echo "Keepalive ping failed with HTTP ${status}"
+            exit 1
+          fi
