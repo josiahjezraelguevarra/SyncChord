@@ -6,6 +6,7 @@ import {
   parseChordProToSections,
   type DetectedSongMetadata,
 } from '../../lib/chordEngine';
+import { getSectionColorStyle } from '../../lib/sectionColors';
 import { ProgressionRow } from '../stage/ChordSheetViewer';
 
 interface RawChordProEditorProps {
@@ -145,7 +146,11 @@ export function RawChordProEditor({
             <div className="max-h-[60dvh] space-y-5 overflow-y-auto overscroll-contain pr-1 lg:max-h-[480px]">
               {sections.map((section) => (
                 <div key={section.id} className="space-y-1.5">
-                  <h3 className="inline-block rounded bg-amber-500/15 px-2 py-0.5 text-xs font-bold uppercase tracking-wider text-amber-300">
+                  <h3
+                    className={`inline-block rounded-md px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider ${
+                      getSectionColorStyle(section.type, false).badge
+                    }`}
+                  >
                     {section.label}
                   </h3>
                   {section.lines.length === 0 ? (

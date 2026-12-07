@@ -2,6 +2,7 @@ import { useEffect, useRef, type RefObject } from 'react';
 import { Music2 } from 'lucide-react';
 import type { ParsedSection, ProgressionToken } from '../../lib/chordEngine';
 import type { StageDisplayMode, StageTheme } from '../../lib/deviceIdentity';
+import { getSectionColorStyle } from '../../lib/sectionColors';
 
 export function ProgressionRow({
   tokens,
@@ -139,6 +140,7 @@ export function ChordSheetViewer({
       >
         {sections.map((section) => {
           const isActive = section.id === activeSectionId;
+          const colors = getSectionColorStyle(section.type, isLight);
           return (
             <button
               key={section.id}
@@ -152,11 +154,7 @@ export function ChordSheetViewer({
               type="button"
               onClick={() => onSelectSection(section.id)}
               className={`min-h-[36px] shrink-0 snap-start rounded-full px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider transition ${
-                isActive
-                  ? 'bg-amber-500 text-zinc-950 shadow'
-                  : isLight
-                    ? 'bg-white text-zinc-700 ring-1 ring-zinc-300 hover:bg-zinc-200'
-                    : 'bg-zinc-800 text-zinc-300 hover:bg-zinc-700'
+                isActive ? colors.pillActive : colors.pill
               }`}
             >
               {section.label}
@@ -183,6 +181,7 @@ export function ChordSheetViewer({
         >
           {sections.map((section) => {
             const isActive = section.id === activeSectionId;
+            const colors = getSectionColorStyle(section.type, isLight);
             return (
               <section
                 key={section.id}
@@ -198,9 +197,7 @@ export function ChordSheetViewer({
                   columns === 2 ? 'mb-3 p-2.5 sm:mb-5 sm:p-4' : 'mb-4 p-4 sm:mb-6'
                 } ${
                   isActive
-                    ? isLight
-                      ? 'border-amber-500 bg-amber-50/70 ring-1 ring-amber-400/40'
-                      : 'border-amber-500/60 bg-amber-500/5 ring-1 ring-amber-400/30'
+                    ? colors.cardActive
                     : isLight
                       ? 'border-zinc-200 bg-zinc-50/60'
                       : 'border-zinc-800/80 bg-zinc-900/40'
@@ -208,12 +205,9 @@ export function ChordSheetViewer({
               >
                 <div className="mb-3 flex items-center justify-between">
                   <span
+                    data-section-type={section.type}
                     className={`rounded-md px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider ${
-                      isActive
-                        ? 'bg-amber-500 text-zinc-950'
-                        : isLight
-                          ? 'bg-zinc-200 text-zinc-800'
-                          : 'bg-zinc-800 text-amber-300'
+                      isActive ? colors.badgeActive : colors.badge
                     }`}
                   >
                     {section.label}

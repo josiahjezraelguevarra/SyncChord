@@ -2,10 +2,12 @@ import { useMemo, useState } from 'react';
 import { ClipboardPaste, Plus, Trash2, X } from 'lucide-react';
 import {
   autoConvertToChordPro,
+  classifySectionType,
   extractSongMetadataFromText,
   getSmartChordsForKey,
   type DetectedSongMetadata,
 } from '../../lib/chordEngine';
+import { getSectionColorStyle } from '../../lib/sectionColors';
 
 interface TapToDropEditorProps {
   value: string;
@@ -232,10 +234,13 @@ export function TapToDropEditor({
                 return <div key={line.lineIndex} className="h-2" />;
               }
               if (line.kind === 'section') {
+                const sectionType = classifySectionType(line.sectionLabel ?? '');
                 return (
                   <div
                     key={line.lineIndex}
-                    className="inline-block rounded-md bg-amber-500/15 px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider text-amber-300 ring-1 ring-amber-500/30"
+                    className={`inline-block rounded-md px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider ${
+                      getSectionColorStyle(sectionType, false).badge
+                    }`}
                   >
                     {line.sectionLabel}
                   </div>

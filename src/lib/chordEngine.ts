@@ -987,7 +987,7 @@ export function autoConvertToChordPro(rawText: string): string {
   }
 }
 
-function classifySectionType(label: string): ParsedSection['type'] {
+export function classifySectionType(label: string): ParsedSection['type'] {
   const lower = label.toLowerCase();
   if (lower.includes('pre-chorus') || lower.includes('pre chorus')) return 'pre-chorus';
   if (lower.includes('chorus')) return 'chorus';

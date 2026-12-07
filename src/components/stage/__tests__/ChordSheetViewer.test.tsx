@@ -194,4 +194,44 @@ describe('ChordSheetViewer displayMode', () => {
     expect(grid2).toBeInTheDocument();
     expect(grid2?.className).toContain('columns-2');
   });
+
+  it('colors Verse, Chorus, Bridge, and Intro section labels distinctly from amber chords', () => {
+    const multiSectionChart = [
+      '{comment: Intro}',
+      '[G]  [C]',
+      '{comment: Verse 1}',
+      '[G]Amazing grace',
+      '{comment: Chorus}',
+      '[C]How sweet the sound',
+      '{comment: Bridge}',
+      '[D]Forevermore',
+    ].join('\n');
+
+    const sections = parseChordProToSections(multiSectionChart);
+    const { container } = render(
+      <ChordSheetViewer
+        sections={sections}
+        activeSectionId="chorus-2"
+        fontSize={18}
+        columns={1}
+        theme="dark"
+        onSelectSection={() => {}}
+        scrollContainerRef={createRef<HTMLDivElement>()}
+      />,
+    );
+
+    const introBadge = container.querySelector('[data-section-type="intro"]');
+    const verseBadge = container.querySelector('[data-section-type="verse"]');
+    const chorusBadge = container.querySelector('[data-section-type="chorus"]');
+    const bridgeBadge = container.querySelector('[data-section-type="bridge"]');
+
+    expect(introBadge?.className).toContain('emerald');
+    expect(verseBadge?.className).toContain('sky');
+    expect(chorusBadge?.className).toContain('rose');
+    expect(bridgeBadge?.className).toContain('violet');
+
+    for (const badge of [introBadge, verseBadge, chorusBadge, bridgeBadge]) {
+      expect(badge?.className).not.toContain('amber');
+    }
+  });
 });

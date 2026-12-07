@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Radio } from 'lucide-react';
 import { calculateCapo, parseChordProToSections } from '../../lib/chordEngine';
+import { getSectionColorStyle } from '../../lib/sectionColors';
 
 const SAMPLE_CHART = [
   '{comment: Chorus}',
@@ -100,7 +101,11 @@ export function InteractiveHeroPreview() {
       <div className="mt-4 rounded-xl border border-zinc-800 bg-zinc-950 p-4">
         {sections.map((section) => (
           <div key={section.id} className="space-y-3">
-            <span className="inline-block rounded-md bg-amber-500 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-zinc-950">
+            <span
+              className={`inline-block rounded-md px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider ${
+                getSectionColorStyle(section.type, false).badgeActive
+              }`}
+            >
               {section.label}
             </span>
             <div className="space-y-2.5">
