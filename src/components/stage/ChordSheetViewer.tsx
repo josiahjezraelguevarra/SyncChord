@@ -1,4 +1,5 @@
 import { useEffect, useRef, type RefObject } from 'react';
+import { Music2 } from 'lucide-react';
 import type { ParsedSection, ProgressionToken } from '../../lib/chordEngine';
 import type { StageDisplayMode, StageTheme } from '../../lib/deviceIdentity';
 
@@ -89,6 +90,7 @@ export function ChordSheetViewer({
   scrollContainerRef,
 }: ChordSheetViewerProps) {
   const sectionRefs = useRef<Map<string, HTMLElement>>(new Map());
+  const pillRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
   const isLight = theme === 'light';
 
   useEffect(() => {
@@ -97,16 +99,27 @@ export function ChordSheetViewer({
     if (node && typeof node.scrollIntoView === 'function') {
       node.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
+    const pill = pillRefs.current.get(activeSectionId);
+    if (pill && typeof pill.scrollIntoView === 'function') {
+      pill.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+    }
   }, [activeSectionId]);
 
   if (sections.length === 0) {
     return (
       <div
-        className={`flex flex-1 items-center justify-center p-8 text-sm ${
+        className={`flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center ${
           isLight ? 'text-zinc-500' : 'text-zinc-400'
         }`}
       >
-        This song has no ChordPro content yet.
+        <div
+          className={`flex h-12 w-12 items-center justify-center rounded-2xl ${
+            isLight ? 'bg-zinc-100 text-zinc-400' : 'bg-zinc-900 text-zinc-500 ring-1 ring-zinc-800'
+          }`}
+        >
+          <Music2 className="h-6 w-6" />
+        </div>
+        <p className="text-sm font-medium">This song has no ChordPro content yet.</p>
       </div>
     );
   }
@@ -116,7 +129,7 @@ export function ChordSheetViewer({
       {/* Clickable Section Jump Pills */}
       <nav
         aria-label="Song sections"
-        className={`flex gap-1.5 overflow-x-auto border-b px-4 py-2.5 ${
+        className={`scrollbar-none flex snap-x snap-mandatory touch-pan-x gap-2 overflow-x-auto border-b px-3 py-2 sm:px-4 sm:py-2.5 ${
           isLight ? 'border-zinc-200 bg-zinc-100/90' : 'border-zinc-800 bg-zinc-900/90'
         }`}
       >
@@ -125,9 +138,16 @@ export function ChordSheetViewer({
           return (
             <button
               key={section.id}
+              ref={(el) => {
+                if (el) {
+                  pillRefs.current.set(section.id, el);
+                } else {
+                  pillRefs.current.delete(section.id);
+                }
+              }}
               type="button"
               onClick={() => onSelectSection(section.id)}
-              className={`shrink-0 rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wider transition ${
+              className={`min-h-[36px] shrink-0 snap-start rounded-full px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider transition ${
                 isActive
                   ? 'bg-amber-500 text-zinc-950 shadow'
                   : isLight
@@ -144,7 +164,7 @@ export function ChordSheetViewer({
       {/* Scrollable Stage Chart */}
       <div
         ref={scrollContainerRef}
-        className={`flex-1 overflow-y-auto px-4 py-5 sm:px-6 ${
+        className={`flex-1 overflow-y-auto overscroll-contain px-3 py-4 pb-16 sm:px-6 sm:py-5 ${
           isLight ? 'bg-white text-zinc-950' : 'bg-zinc-950 text-zinc-50'
         }`}
       >

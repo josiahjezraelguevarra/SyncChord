@@ -106,7 +106,7 @@ export function LandingPage() {
     <PublicLayout>
       {/* HERO SECTION */}
       <section className="relative overflow-hidden border-b border-zinc-800/80 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-amber-500/10 via-zinc-950 to-zinc-950">
-        <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-14 sm:px-6 sm:py-20 lg:grid-cols-12 lg:gap-12">
+        <div className="mx-auto grid max-w-6xl items-center gap-8 px-4 py-10 sm:gap-10 sm:px-6 sm:py-20 lg:grid-cols-12 lg:gap-12">
           <div className="space-y-6 lg:col-span-6">
             <div className="inline-flex items-center gap-2 rounded-full border border-amber-500/30 bg-amber-500/10 px-3.5 py-1 text-xs font-semibold text-amber-300">
               <Sparkles className="h-3.5 w-3.5" />
@@ -123,10 +123,10 @@ export function LandingPage() {
               or completely offline over a phone hotspot.
             </p>
 
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:flex-wrap sm:items-center">
               <Link
                 to="/app"
-                className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-amber-500 px-6 text-sm font-bold text-zinc-950 shadow-lg shadow-amber-500/15 transition hover:bg-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
+                className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-amber-500 px-6 text-sm font-bold text-zinc-950 shadow-lg shadow-amber-500/15 transition hover:bg-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 sm:w-auto"
               >
                 Launch Workspace
                 <ArrowRight className="h-4 w-4" />
@@ -134,7 +134,7 @@ export function LandingPage() {
 
               <Link
                 to="/#how-to-use"
-                className="inline-flex min-h-[48px] items-center justify-center rounded-xl border border-zinc-700 bg-zinc-900 px-5 text-sm font-semibold text-zinc-100 transition hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+                className="inline-flex min-h-[48px] w-full items-center justify-center rounded-xl border border-zinc-700 bg-zinc-900 px-5 text-sm font-semibold text-zinc-100 transition hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 sm:w-auto"
               >
                 How to Use
               </Link>
@@ -161,7 +161,7 @@ export function LandingPage() {
       </section>
 
       {/* ABOUT SECTION */}
-      <section id="about" className="scroll-mt-20 border-b border-zinc-800/80 py-16 sm:py-20">
+      <section id="about" className="scroll-mt-20 border-b border-zinc-800/80 py-12 sm:py-20">
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <div className="max-w-2xl space-y-3">
             <span className="text-xs font-bold uppercase tracking-wider text-amber-400">
@@ -219,7 +219,7 @@ export function LandingPage() {
       </section>
 
       {/* HOW TO USE SECTION */}
-      <section id="how-to-use" className="scroll-mt-20 border-b border-zinc-800/80 py-16 sm:py-20">
+      <section id="how-to-use" className="scroll-mt-20 border-b border-zinc-800/80 py-12 sm:py-20">
         <div className="mx-auto max-w-6xl space-y-14 px-4 sm:px-6">
           <div className="max-w-2xl space-y-3">
             <span className="text-xs font-bold uppercase tracking-wider text-amber-400">

@@ -22,6 +22,7 @@ import { RosterModal } from '../components/bank/RosterModal';
 import { SetlistBuilder } from '../components/bank/SetlistBuilder';
 import { ShareCodesModal } from '../components/bank/ShareCodesModal';
 import { PullFromChurchModal } from '../components/church/PullFromChurchModal';
+import { PageSkeleton } from '../components/ui/PageSkeleton';
 import {
   db,
   type LocalChurch,
@@ -142,11 +143,7 @@ export function SongbankPage() {
   const groupedSongs = useMemo(() => groupSongsByTitle(filteredSongs), [filteredSongs]);
 
   if (loading) {
-    return (
-      <main className="mx-auto max-w-4xl px-4 py-10 text-sm text-zinc-400">
-        Loading Songbank...
-      </main>
-    );
+    return <PageSkeleton variant="hub" label="Loading Songbank..." />;
   }
 
   if (!songbank) {
@@ -231,7 +228,7 @@ export function SongbankPage() {
       makeOrgSongSignature(song.title, song.versionLabel),
     );
     const isPushing = pushingSongId === song.id;
-    const pyClass = compact ? 'py-1' : 'py-1.5';
+    const pyClass = compact ? 'min-h-[34px] py-1' : 'min-h-[36px] py-1.5';
 
     return (
       <button
@@ -265,20 +262,20 @@ export function SongbankPage() {
   }
 
   return (
-    <main className="mx-auto max-w-4xl space-y-6 px-4 py-6 sm:px-6">
+    <main className="safe-pt safe-pb mx-auto max-w-4xl space-y-6 px-4 py-6 sm:px-6">
       {/* Header */}
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-800 pb-5">
-        <div className="flex items-center gap-3">
+        <div className="flex min-w-0 items-center gap-3">
           <Link
             to="/app"
-            className="rounded-xl bg-zinc-900 p-2 text-zinc-300 ring-1 ring-zinc-800 hover:bg-zinc-800"
+            className="inline-flex min-h-[42px] min-w-[42px] shrink-0 items-center justify-center rounded-xl bg-zinc-900 p-2 text-zinc-300 ring-1 ring-zinc-800 hover:bg-zinc-800"
             aria-label="Back to Workspace"
           >
             <ArrowLeft className="h-5 w-5" />
           </Link>
-          <div>
+          <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-xl font-bold text-zinc-50">{songbank.name}</h1>
+              <h1 className="truncate text-xl font-bold text-zinc-50">{songbank.name}</h1>
               <span className="rounded-md bg-amber-500/15 px-2 py-0.5 text-[11px] font-bold uppercase text-amber-300">
                 {role === 'md' ? 'MD' : role}
               </span>
@@ -299,11 +296,11 @@ export function SongbankPage() {
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
           <button
             type="button"
             onClick={() => setShowShareModal(true)}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-zinc-900 px-3 py-2 text-xs font-semibold text-zinc-200 ring-1 ring-zinc-800 hover:bg-zinc-800"
+            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-zinc-900 px-3 py-2 text-xs font-semibold text-zinc-200 ring-1 ring-zinc-800 hover:bg-zinc-800"
           >
             <QrCode className="h-4 w-4 text-amber-400" />
             Share Codes
@@ -312,7 +309,7 @@ export function SongbankPage() {
           <button
             type="button"
             onClick={() => setShowRosterModal(true)}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-zinc-900 px-3 py-2 text-xs font-semibold text-zinc-200 ring-1 ring-zinc-800 hover:bg-zinc-800"
+            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-zinc-900 px-3 py-2 text-xs font-semibold text-zinc-200 ring-1 ring-zinc-800 hover:bg-zinc-800"
           >
             <Users className="h-4 w-4 text-sky-400" />
             Roster ({roster.length})
@@ -320,7 +317,7 @@ export function SongbankPage() {
 
           <Link
             to={`/bank/${songbank.id}/stage`}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-amber-500 px-4 py-2 text-xs font-bold text-zinc-950 hover:bg-amber-400"
+            className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-amber-500 px-4 py-2 text-xs font-bold text-zinc-950 hover:bg-amber-400 sm:flex-none"
           >
             <Play className="h-4 w-4 fill-current" />
             Live Stage
@@ -329,12 +326,12 @@ export function SongbankPage() {
       </header>
 
       {/* Tabs + Primary Action */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex rounded-xl bg-zinc-900 p-1 ring-1 ring-zinc-800">
+      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+        <div className="grid w-full grid-cols-2 rounded-xl bg-zinc-900 p-1 ring-1 ring-zinc-800 sm:inline-flex sm:w-auto">
           <button
             type="button"
             onClick={() => setActiveTab('songs')}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${
+            className={`inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition sm:min-h-[34px] ${
               activeTab === 'songs' ? 'bg-amber-500 text-zinc-950' : 'text-zinc-300 hover:text-white'
             }`}
           >
@@ -344,7 +341,7 @@ export function SongbankPage() {
           <button
             type="button"
             onClick={() => setActiveTab('setlists')}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${
+            className={`inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition sm:min-h-[34px] ${
               activeTab === 'setlists'
                 ? 'bg-amber-500 text-zinc-950'
                 : 'text-zinc-300 hover:text-white'
@@ -361,7 +358,7 @@ export function SongbankPage() {
               <button
                 type="button"
                 onClick={() => setShowPullFromChurch(true)}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-amber-500/35 bg-amber-500/10 px-3.5 py-2 text-xs font-semibold text-amber-200 hover:bg-amber-500/20"
+                className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-amber-500/35 bg-amber-500/10 px-3.5 py-2 text-xs font-semibold text-amber-200 hover:bg-amber-500/20 sm:flex-none"
               >
                 <Download className="h-4 w-4" />
                 Import from Organization
@@ -369,7 +366,7 @@ export function SongbankPage() {
             )}
             <Link
               to={`/bank/${songbank.id}/song/new`}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-zinc-100 px-3.5 py-2 text-xs font-semibold text-zinc-950 hover:bg-white"
+              className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-zinc-100 px-3.5 py-2 text-xs font-semibold text-zinc-950 hover:bg-white sm:flex-none"
             >
               <Plus className="h-4 w-4" />
               Add Song
@@ -384,7 +381,7 @@ export function SongbankPage() {
               setEditingSetlist(null);
               setShowSetlistBuilder(true);
             }}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-zinc-100 px-3.5 py-2 text-xs font-semibold text-zinc-950 hover:bg-white"
+            className="inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl bg-zinc-100 px-3.5 py-2 text-xs font-semibold text-zinc-950 hover:bg-white sm:w-auto"
           >
             <Plus className="h-4 w-4" />
             New Setlist
@@ -402,7 +399,7 @@ export function SongbankPage() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search songs by title, artist, or key..."
-              className="w-full rounded-xl border border-zinc-800 bg-zinc-900/80 py-2.5 pl-10 pr-4 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-amber-400 focus:outline-none"
+              className="min-h-[44px] w-full rounded-xl border border-zinc-800 bg-zinc-900/80 py-2.5 pl-10 pr-4 text-base text-zinc-100 placeholder:text-zinc-500 focus:border-amber-400 focus:outline-none sm:text-sm"
             />
           </div>
 
@@ -456,10 +453,10 @@ export function SongbankPage() {
                         )}
                       </div>
 
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex flex-wrap items-center gap-1.5">
                         <Link
                           to={`/bank/${songbank.id}/stage?songId=${song.id}`}
-                          className="inline-flex items-center gap-1 rounded-xl bg-zinc-800 px-3 py-1.5 text-xs font-semibold text-zinc-100 hover:bg-zinc-700"
+                          className="inline-flex min-h-[36px] items-center gap-1 rounded-xl bg-zinc-800 px-3 py-1.5 text-xs font-semibold text-zinc-100 hover:bg-zinc-700"
                         >
                           <Play className="h-3.5 w-3.5 text-amber-400" />
                           Stage
@@ -468,7 +465,7 @@ export function SongbankPage() {
                           <Link
                             to={`/bank/${songbank.id}/song/new?fromVersionOf=${song.id}`}
                             title="Create an alternate version / arrangement"
-                            className="inline-flex items-center gap-1 rounded-lg bg-zinc-800 px-2.5 py-1.5 text-[11px] font-semibold text-zinc-200 hover:bg-zinc-700"
+                            className="inline-flex min-h-[36px] items-center gap-1 rounded-lg bg-zinc-800 px-2.5 py-1.5 text-[11px] font-semibold text-zinc-200 hover:bg-zinc-700"
                           >
                             <GitBranch className="h-3 w-3 text-amber-400" />+ Version
                           </Link>
@@ -479,7 +476,7 @@ export function SongbankPage() {
                             <Link
                               to={`/bank/${songbank.id}/song/${song.id}/edit`}
                               aria-label={`Edit ${song.title}`}
-                              className="rounded-lg p-2 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"
+                              className="inline-flex min-h-[38px] min-w-[38px] items-center justify-center rounded-lg p-2 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"
                             >
                               <Edit3 className="h-4 w-4" />
                             </Link>
@@ -487,7 +484,7 @@ export function SongbankPage() {
                               type="button"
                               onClick={() => void handleDeleteSong(song.id)}
                               aria-label={`Delete ${song.title}`}
-                              className="rounded-lg p-2 text-zinc-500 hover:bg-zinc-800 hover:text-rose-300"
+                              className="inline-flex min-h-[38px] min-w-[38px] items-center justify-center rounded-lg p-2 text-zinc-500 hover:bg-zinc-800 hover:text-rose-300"
                             >
                               <Trash2 className="h-4 w-4" />
                             </button>
@@ -533,7 +530,7 @@ export function SongbankPage() {
                         return (
                           <li
                             key={song.id}
-                            className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-zinc-800/90 bg-zinc-950/80 px-3 py-2.5"
+                            className="flex flex-col items-stretch gap-2.5 rounded-xl border border-zinc-800/90 bg-zinc-950/80 px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between"
                           >
                             <div className="flex flex-wrap items-center gap-2">
                               <Link
@@ -554,10 +551,10 @@ export function SongbankPage() {
                               )}
                             </div>
 
-                            <div className="flex items-center gap-1.5">
+                            <div className="flex flex-wrap items-center gap-1.5">
                               <Link
                                 to={`/bank/${songbank.id}/stage?songId=${song.id}`}
-                                className="inline-flex items-center gap-1 rounded-lg bg-zinc-800 px-2.5 py-1 text-xs font-semibold text-zinc-100 hover:bg-zinc-700"
+                                className="inline-flex min-h-[34px] items-center gap-1 rounded-lg bg-zinc-800 px-2.5 py-1 text-xs font-semibold text-zinc-100 hover:bg-zinc-700"
                               >
                                 <Play className="h-3 w-3 text-amber-400" />
                                 Stage
@@ -568,7 +565,7 @@ export function SongbankPage() {
                                   <Link
                                     to={`/bank/${songbank.id}/song/${song.id}/edit`}
                                     aria-label={`Edit ${song.title} (${badgeLabel})`}
-                                    className="rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"
+                                    className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"
                                   >
                                     <Edit3 className="h-3.5 w-3.5" />
                                   </Link>
@@ -576,7 +573,7 @@ export function SongbankPage() {
                                     type="button"
                                     onClick={() => void handleDeleteSong(song.id)}
                                     aria-label={`Delete ${song.title} (${badgeLabel})`}
-                                    className="rounded-lg p-1.5 text-zinc-500 hover:bg-zinc-800 hover:text-rose-300"
+                                    className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg p-1.5 text-zinc-500 hover:bg-zinc-800 hover:text-rose-300"
                                   >
                                     <Trash2 className="h-3.5 w-3.5" />
                                   </button>
@@ -627,11 +624,11 @@ export function SongbankPage() {
                     </p>
                   </div>
 
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex flex-wrap items-center gap-1.5">
                     <button
                       type="button"
                       onClick={() => navigate(`/bank/${songbank.id}/stage?setlist=${sl.id}`)}
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-amber-500 px-3.5 py-1.5 text-xs font-bold text-zinc-950 hover:bg-amber-400"
+                      className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-amber-500 px-3.5 py-1.5 text-xs font-bold text-zinc-950 hover:bg-amber-400"
                     >
                       <Play className="h-3.5 w-3.5 fill-current" />
                       Launch Live Set
@@ -645,7 +642,7 @@ export function SongbankPage() {
                             setShowSetlistBuilder(true);
                           }}
                           aria-label={`Edit ${sl.name}`}
-                          className="rounded-lg p-2 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"
+                          className="inline-flex min-h-[38px] min-w-[38px] items-center justify-center rounded-lg p-2 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"
                         >
                           <Edit3 className="h-4 w-4" />
                         </button>
@@ -653,7 +650,7 @@ export function SongbankPage() {
                           type="button"
                           onClick={() => void handleDeleteSetlist(sl.id)}
                           aria-label={`Delete ${sl.name}`}
-                          className="rounded-lg p-2 text-zinc-500 hover:bg-zinc-800 hover:text-rose-300"
+                          className="inline-flex min-h-[38px] min-w-[38px] items-center justify-center rounded-lg p-2 text-zinc-500 hover:bg-zinc-800 hover:text-rose-300"
                         >
                           <Trash2 className="h-4 w-4" />
                         </button>

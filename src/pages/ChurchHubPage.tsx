@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -20,6 +20,8 @@ import {
 } from 'lucide-react';
 import { ChurchShareCodesModal } from '../components/church/ChurchShareCodesModal';
 import { SingerKeyModal } from '../components/church/SingerKeyModal';
+import { ModalSheet } from '../components/ui/ModalSheet';
+import { PageSkeleton } from '../components/ui/PageSkeleton';
 import { SelectField } from '../components/ui/SelectField';
 import {
   db,
@@ -84,6 +86,7 @@ export function ChurchHubPage() {
   } | null>(null);
   const [selectedDestBankId, setSelectedDestBankId] = useState('');
   const [toastMsg, setToastMsg] = useState<string | null>(null);
+  const repertoireRef = useRef<HTMLDivElement | null>(null);
 
   const loadChurchData = useCallback(async () => {
     if (!churchId) return;
@@ -203,11 +206,7 @@ export function ChurchHubPage() {
   }
 
   if (loading) {
-    return (
-      <main className="mx-auto max-w-5xl px-4 py-10 text-sm text-zinc-400">
-        Loading Organization Song Repository...
-      </main>
-    );
+    return <PageSkeleton variant="hub" label="Loading Organization Song Repository..." />;
   }
 
   if (!church) {
@@ -308,21 +307,21 @@ export function ChurchHubPage() {
   const activeSingerKeys = activeSinger ? keysBySinger.get(activeSinger.id) ?? [] : [];
 
   return (
-    <main className="mx-auto max-w-5xl space-y-6 px-4 py-6 sm:px-6">
+    <main className="safe-pt safe-pb mx-auto max-w-5xl space-y-6 px-4 py-6 sm:px-6">
       {/* Header */}
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-800 pb-5">
-        <div className="flex items-center gap-3">
+        <div className="flex min-w-0 items-center gap-3">
           <Link
             to="/app"
-            className="rounded-xl bg-zinc-900 p-2 text-zinc-300 ring-1 ring-zinc-800 hover:bg-zinc-800"
+            className="inline-flex min-h-[42px] min-w-[42px] shrink-0 items-center justify-center rounded-xl bg-zinc-900 p-2 text-zinc-300 ring-1 ring-zinc-800 hover:bg-zinc-800"
             aria-label="Back to Workspace"
           >
             <ArrowLeft className="h-5 w-5" />
           </Link>
-          <div>
+          <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <Building2 className="h-5 w-5 text-amber-400" />
-              <h1 className="text-xl font-bold text-zinc-50">{church.name}</h1>
+              <Building2 className="h-5 w-5 shrink-0 text-amber-400" />
+              <h1 className="truncate text-xl font-bold text-zinc-50">{church.name}</h1>
               <span className="rounded-md bg-amber-500/15 px-2 py-0.5 text-[11px] font-bold uppercase text-amber-300">
                 {role}
               </span>
@@ -339,7 +338,7 @@ export function ChurchHubPage() {
         <button
           type="button"
           onClick={() => setShowShareModal(true)}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-zinc-900 px-3.5 py-2 text-xs font-semibold text-zinc-200 ring-1 ring-zinc-800 hover:bg-zinc-800"
+          className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-zinc-900 px-3.5 py-2 text-xs font-semibold text-zinc-200 ring-1 ring-zinc-800 hover:bg-zinc-800"
         >
           <QrCode className="h-4 w-4 text-amber-400" />
           Share Access Codes
@@ -347,55 +346,59 @@ export function ChurchHubPage() {
       </header>
 
       {toastMsg && (
-        <div className="flex items-center gap-2 rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-4 py-2.5 text-xs font-semibold text-emerald-200">
-          <CheckCircle2 className="h-4 w-4 text-emerald-400" />
-          {toastMsg}
+        <div
+          role="status"
+          aria-live="polite"
+          className="safe-mb animate-sc-sheet fixed bottom-4 left-1/2 z-50 flex w-[calc(100%-2rem)] max-w-md -translate-x-1/2 items-center gap-2 rounded-2xl border border-emerald-500/40 bg-zinc-900/95 px-4 py-3 text-xs font-semibold text-emerald-200 shadow-2xl backdrop-blur-md"
+        >
+          <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
+          <span>{toastMsg}</span>
         </div>
       )}
 
       {/* Navigation Tabs */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex rounded-xl bg-zinc-900 p-1 ring-1 ring-zinc-800">
+      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+        <div className="grid w-full grid-cols-3 rounded-xl bg-zinc-900 p-1 ring-1 ring-zinc-800 sm:inline-flex sm:w-auto">
           <button
             type="button"
             onClick={() => setActiveTab('songs')}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${
+            className={`inline-flex min-h-[40px] items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-[11px] font-semibold transition sm:min-h-[34px] sm:gap-1.5 sm:px-3.5 sm:text-xs ${
               activeTab === 'songs' ? 'bg-amber-500 text-zinc-950' : 'text-zinc-300 hover:text-white'
             }`}
           >
-            <Music className="h-3.5 w-3.5" />
-            Master Songs ({songs.length})
+            <Music className="h-3.5 w-3.5 shrink-0" />
+            <span className="truncate">Master Songs ({songs.length})</span>
           </button>
           <button
             type="button"
             onClick={() => setActiveTab('singers')}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${
+            className={`inline-flex min-h-[40px] items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-[11px] font-semibold transition sm:min-h-[34px] sm:gap-1.5 sm:px-3.5 sm:text-xs ${
               activeTab === 'singers'
                 ? 'bg-amber-500 text-zinc-950'
                 : 'text-zinc-300 hover:text-white'
             }`}
           >
-            <Mic className="h-3.5 w-3.5" />
-            Singers ({singers.length})
+            <Mic className="h-3.5 w-3.5 shrink-0" />
+            <span className="truncate">Singers ({singers.length})</span>
           </button>
           <button
             type="button"
             onClick={() => setActiveTab('songbanks')}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${
+            className={`inline-flex min-h-[40px] items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-[11px] font-semibold transition sm:min-h-[34px] sm:gap-1.5 sm:px-3.5 sm:text-xs ${
               activeTab === 'songbanks'
                 ? 'bg-amber-500 text-zinc-950'
                 : 'text-zinc-300 hover:text-white'
             }`}
           >
-            <FolderPlus className="h-3.5 w-3.5" />
-            Songbanks ({songbanks.length})
+            <FolderPlus className="h-3.5 w-3.5 shrink-0" />
+            <span className="truncate">Songbanks ({songbanks.length})</span>
           </button>
         </div>
 
         {activeTab === 'songs' && canEdit && (
           <Link
             to={`/org/${church.id}/song/new`}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-amber-500 px-3.5 py-2 text-xs font-bold text-zinc-950 hover:bg-amber-400"
+            className="inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl bg-amber-500 px-3.5 py-2 text-xs font-bold text-zinc-950 hover:bg-amber-400 sm:w-auto"
           >
             <Plus className="h-4 w-4" />
             Add Master Song
@@ -414,7 +417,7 @@ export function ChurchHubPage() {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search by song title, artist, key, or singer..."
-                className="w-full rounded-xl border border-zinc-800 bg-zinc-900/80 py-2.5 pl-10 pr-4 text-sm text-zinc-100 placeholder:text-zinc-500"
+                className="min-h-[44px] w-full rounded-xl border border-zinc-800 bg-zinc-900/80 py-2.5 pl-10 pr-4 text-base text-zinc-100 placeholder:text-zinc-500 focus:border-amber-400 focus:outline-none sm:text-sm"
               />
             </div>
 
@@ -500,7 +503,7 @@ export function ChurchHubPage() {
                                 setEditingKey(null);
                                 setKeyModalSong(song);
                               }}
-                              className="inline-flex items-center gap-1 rounded-xl bg-zinc-800 px-3 py-1.5 text-xs font-semibold text-amber-300 hover:bg-zinc-700"
+                              className="inline-flex min-h-[36px] items-center gap-1 rounded-xl bg-zinc-800 px-3 py-1.5 text-xs font-semibold text-amber-300 hover:bg-zinc-700"
                             >
                               <Plus className="h-3.5 w-3.5" />
                               Singer Key
@@ -510,7 +513,7 @@ export function ChurchHubPage() {
                           {!nested && canEdit && (
                             <Link
                               to={`/org/${church.id}/song/new?fromVersionOf=${song.id}`}
-                              className="inline-flex items-center gap-1 rounded-xl bg-zinc-800 px-3 py-1.5 text-xs font-semibold text-zinc-200 hover:bg-zinc-700"
+                              className="inline-flex min-h-[36px] items-center gap-1 rounded-xl bg-zinc-800 px-3 py-1.5 text-xs font-semibold text-zinc-200 hover:bg-zinc-700"
                             >
                               <GitBranch className="h-3.5 w-3.5 text-amber-400" />
                               + Version
@@ -526,7 +529,7 @@ export function ChurchHubPage() {
                                   label: versionLabelTag,
                                 })
                               }
-                              className="inline-flex items-center gap-1 rounded-xl bg-zinc-800 px-3 py-1.5 text-xs font-semibold text-zinc-100 hover:bg-zinc-700"
+                              className="inline-flex min-h-[36px] items-center gap-1 rounded-xl bg-zinc-800 px-3 py-1.5 text-xs font-semibold text-zinc-100 hover:bg-zinc-700"
                             >
                               <Send className="h-3.5 w-3.5 text-sky-400" />
                               Send to Songbank
@@ -538,7 +541,7 @@ export function ChurchHubPage() {
                               <Link
                                 to={`/org/${church.id}/song/${song.id}/edit`}
                                 aria-label={`Edit ${song.title}${nested ? ` (${versionText})` : ''}`}
-                                className="rounded-lg p-2 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"
+                                className="inline-flex min-h-[38px] min-w-[38px] items-center justify-center rounded-lg p-2 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"
                               >
                                 <Edit3 className="h-4 w-4" />
                               </Link>
@@ -546,7 +549,7 @@ export function ChurchHubPage() {
                                 type="button"
                                 onClick={() => void handleDeleteSong(song.id)}
                                 aria-label={`Delete ${song.title}${nested ? ` (${versionText})` : ''}`}
-                                className="rounded-lg p-2 text-zinc-500 hover:bg-zinc-800 hover:text-rose-300"
+                                className="inline-flex min-h-[38px] min-w-[38px] items-center justify-center rounded-lg p-2 text-zinc-500 hover:bg-zinc-800 hover:text-rose-300"
                               >
                                 <Trash2 className="h-4 w-4" />
                               </button>
@@ -606,7 +609,7 @@ export function ChurchHubPage() {
                                     type="button"
                                     onClick={() => void handleLogSung(k.id)}
                                     title="Log sung today"
-                                    className="rounded bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300 hover:bg-emerald-500/25"
+                                    className="min-h-[28px] rounded bg-emerald-500/15 px-2 py-0.5 text-[11px] font-bold text-emerald-300 hover:bg-emerald-500/25"
                                   >
                                     +1 Sung
                                   </button>
@@ -623,9 +626,10 @@ export function ChurchHubPage() {
                                       })
                                     }
                                     title="Send to Songbank in this singer's key"
-                                    className="rounded p-0.5 text-sky-400 hover:bg-zinc-800"
+                                    aria-label={`Send ${song.title} in ${singer?.name ?? 'singer'}'s key to Songbank`}
+                                    className="inline-flex min-h-[28px] min-w-[28px] items-center justify-center rounded p-1 text-sky-400 hover:bg-zinc-800"
                                   >
-                                    <Send className="h-3 w-3" />
+                                    <Send className="h-3.5 w-3.5" />
                                   </button>
                                 )}
                               </div>
@@ -707,7 +711,7 @@ export function ChurchHubPage() {
                   value={newSingerName}
                   onChange={(e) => setNewSingerName(e.target.value)}
                   placeholder="Singer name (e.g. Grace)"
-                  className="w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100"
+                  className="min-h-[44px] w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-base text-zinc-100 sm:text-sm"
                 />
                 <div className="flex gap-2">
                   <input
@@ -715,11 +719,11 @@ export function ChurchHubPage() {
                     value={newSingerTag}
                     onChange={(e) => setNewSingerTag(e.target.value)}
                     placeholder="Vocal tag (Lead, Alto)"
-                    className="flex-1 rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-xs text-zinc-100"
+                    className="min-h-[42px] flex-1 rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-base text-zinc-100 sm:text-xs"
                   />
                   <button
                     type="submit"
-                    className="rounded-xl bg-amber-500 px-3.5 py-2 text-xs font-bold text-zinc-950 hover:bg-amber-400"
+                    className="min-h-[42px] rounded-xl bg-amber-500 px-4 py-2 text-xs font-bold text-zinc-950 hover:bg-amber-400"
                   >
                     Add
                   </button>
@@ -747,8 +751,18 @@ export function ChurchHubPage() {
                     >
                       <button
                         type="button"
-                        onClick={() => setSelectedSingerId(singer.id)}
-                        className="min-w-0 flex-1 text-left"
+                        onClick={() => {
+                          setSelectedSingerId(singer.id);
+                          if (typeof window !== 'undefined' && window.innerWidth < 768) {
+                            window.setTimeout(() => {
+                              repertoireRef.current?.scrollIntoView({
+                                behavior: 'smooth',
+                                block: 'nearest',
+                              });
+                            }, 50);
+                          }
+                        }}
+                        className="min-h-[44px] min-w-0 flex-1 text-left"
                       >
                         <div className="flex items-center gap-2">
                           <span className="truncate text-sm font-bold text-zinc-100">
@@ -770,7 +784,7 @@ export function ChurchHubPage() {
                           type="button"
                           onClick={() => void handleDeleteSinger(singer.id)}
                           aria-label={`Delete singer ${singer.name}`}
-                          className="rounded-lg p-1.5 text-zinc-500 hover:bg-zinc-800 hover:text-rose-300"
+                          className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg p-1.5 text-zinc-500 hover:bg-zinc-800 hover:text-rose-300"
                         >
                           <Trash2 className="h-4 w-4" />
                         </button>
@@ -783,7 +797,10 @@ export function ChurchHubPage() {
           </div>
 
           {/* Singer Repertoire Details */}
-          <div className="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-5 md:col-span-7">
+          <div
+            ref={repertoireRef}
+            className="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-5 md:col-span-7"
+          >
             {!activeSinger ? (
               <p className="py-12 text-center text-xs text-zinc-500">
                 Select a singer to inspect their keys, capos, and vocal notes.
@@ -844,12 +861,12 @@ export function ChurchHubPage() {
                             </div>
                           </div>
 
-                          <div className="flex items-center gap-1.5">
+                          <div className="flex flex-wrap items-center gap-1.5">
                             {canEdit && (
                               <button
                                 type="button"
                                 onClick={() => void handleLogSung(k.id)}
-                                className="rounded-lg bg-emerald-500/15 px-2.5 py-1 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/25"
+                                className="min-h-[36px] rounded-lg bg-emerald-500/15 px-3 py-1.5 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/25"
                               >
                                 +1 Sung
                               </button>
@@ -864,7 +881,7 @@ export function ChurchHubPage() {
                                     label: `${activeSinger.name} — ${k.preferredKey}`,
                                   })
                                 }
-                                className="rounded-lg bg-zinc-800 px-2.5 py-1 text-xs font-semibold text-sky-300 hover:bg-zinc-700"
+                                className="min-h-[36px] rounded-lg bg-zinc-800 px-3 py-1.5 text-xs font-semibold text-sky-300 hover:bg-zinc-700"
                               >
                                 Send to Bank
                               </button>
@@ -887,7 +904,7 @@ export function ChurchHubPage() {
           {canEdit && (
             <form
               onSubmit={handleCreateChurchSongbank}
-              className="flex flex-wrap gap-2 rounded-2xl border border-zinc-800 bg-zinc-900/70 p-4"
+              className="flex flex-col gap-2.5 rounded-2xl border border-zinc-800 bg-zinc-900/70 p-4 sm:flex-row sm:flex-wrap"
             >
               <input
                 type="text"
@@ -895,12 +912,12 @@ export function ChurchHubPage() {
                 value={newBankName}
                 onChange={(e) => setNewBankName(e.target.value)}
                 placeholder="New Organization Songbank name (e.g. Sunday Set, Acoustic Night)"
-                className="min-w-[220px] flex-1 rounded-xl border border-zinc-700 bg-zinc-950 px-3.5 py-2 text-sm text-zinc-100"
+                className="min-h-[44px] flex-1 rounded-xl border border-zinc-700 bg-zinc-950 px-3.5 py-2 text-base text-zinc-100 sm:min-w-[220px] sm:text-sm"
               />
               <button
                 type="submit"
                 disabled={creatingBank || !newBankName.trim()}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-amber-500 px-4 py-2 text-xs font-bold text-zinc-950 hover:bg-amber-400 disabled:opacity-50"
+                className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-amber-500 px-4 py-2 text-xs font-bold text-zinc-950 hover:bg-amber-400 disabled:opacity-50"
               >
                 <Plus className="h-4 w-4" />
                 {creatingBank ? 'Creating...' : 'New Songbank'}
@@ -946,21 +963,13 @@ export function ChurchHubPage() {
       )}
 
       {/* Send to Songbank Destination Picker Modal */}
-      {sendTarget && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
-          role="dialog"
-          aria-modal="true"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setSendTarget(null);
-          }}
-        >
-          <form
-            onSubmit={handleConfirmSendToSongbank}
-            className="w-full max-w-sm space-y-4 rounded-2xl border border-zinc-800 bg-zinc-900 p-6 shadow-2xl"
-          >
-            <h2 className="text-base font-bold text-zinc-50">Send Song to Songbank</h2>
-            <p className="text-xs text-zinc-400">
+      <ModalSheet
+        isOpen={Boolean(sendTarget)}
+        onClose={() => setSendTarget(null)}
+        title="Send Song to Songbank"
+        subtitle={
+          sendTarget ? (
+            <>
               Importing <strong className="text-zinc-100">{sendTarget.song.title}</strong>
               {sendTarget.song.versionLabel && (
                 <span className="ml-1.5 rounded bg-violet-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-violet-300">
@@ -968,37 +977,42 @@ export function ChurchHubPage() {
                 </span>
               )}{' '}
               in <span className="font-semibold text-amber-300">{sendTarget.label}</span>
-            </p>
-            <div>
-              <label htmlFor="dest-songbank-select" className="text-xs font-semibold text-zinc-300">
-                Destination Songbank
-              </label>
-              <SelectField
-                id="dest-songbank-select"
-                value={selectedDestBankId}
-                options={songbankDestOptions}
-                className="mt-1.5"
-                onChange={setSelectedDestBankId}
-              />
-            </div>
-            <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setSendTarget(null)}
-                className="rounded-xl px-3.5 py-2 text-xs font-semibold text-zinc-300 hover:bg-zinc-800"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                className="rounded-xl bg-amber-500 px-4 py-2 text-xs font-bold text-zinc-950 hover:bg-amber-400"
-              >
-                Send Song
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
+            </>
+          ) : undefined
+        }
+        icon={<Send className="h-5 w-5 text-sky-400" />}
+        maxWidth="sm"
+      >
+        <form onSubmit={handleConfirmSendToSongbank} className="space-y-4">
+          <div>
+            <label htmlFor="dest-songbank-select" className="text-xs font-semibold text-zinc-300">
+              Destination Songbank
+            </label>
+            <SelectField
+              id="dest-songbank-select"
+              value={selectedDestBankId}
+              options={songbankDestOptions}
+              className="mt-1.5"
+              onChange={setSelectedDestBankId}
+            />
+          </div>
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setSendTarget(null)}
+              className="min-h-[44px] rounded-xl px-4 py-2 text-xs font-semibold text-zinc-300 hover:bg-zinc-800"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              className="min-h-[44px] rounded-xl bg-amber-500 px-5 py-2 text-xs font-bold text-zinc-950 hover:bg-amber-400"
+            >
+              Send Song
+            </button>
+          </div>
+        </form>
+      </ModalSheet>
 
       <ChurchShareCodesModal
         isOpen={showShareModal}

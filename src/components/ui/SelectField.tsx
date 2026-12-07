@@ -117,13 +117,14 @@ export function SelectField({
     const rect = trigger.getBoundingClientRect();
     const viewportHeight = window.innerHeight || 0;
     const viewportWidth = window.innerWidth || 0;
-    const estimatedMenuHeight = Math.min(248, Math.max(88, options.length * 40 + 12));
+    const estimatedMenuHeight = Math.min(248, Math.max(88, options.length * 44 + 12));
     const spaceBelow = viewportHeight - rect.bottom;
     const spaceAbove = rect.top;
     const openUpward =
       viewportHeight > 0 && spaceBelow < estimatedMenuHeight && spaceAbove > spaceBelow;
 
-    const width = Math.max(rect.width, menuMinWidth);
+    const maxAllowedWidth = viewportWidth > 16 ? viewportWidth - 16 : Math.max(rect.width, menuMinWidth);
+    const width = Math.min(Math.max(rect.width, menuMinWidth), maxAllowedWidth);
     const maxLeft = viewportWidth > width + 8 ? viewportWidth - width - 8 : 8;
     const left = Math.max(8, Math.min(rect.left, maxLeft));
     const top = openUpward ? Math.max(8, rect.top - 6) : rect.bottom + 6;
@@ -348,7 +349,7 @@ export function SelectField({
               width: menuPos.width,
               transform: menuPos.openUpward ? 'translateY(-100%)' : undefined,
             }}
-            className={`z-[100] max-h-60 overflow-y-auto rounded-xl border p-1 shadow-2xl backdrop-blur-md ${
+            className={`z-[100] max-h-64 max-w-[calc(100vw-16px)] overflow-y-auto overscroll-contain rounded-xl border p-1 shadow-2xl backdrop-blur-md ${
               isLight
                 ? 'border-zinc-200 bg-white/95 text-zinc-900'
                 : 'border-zinc-700/90 bg-zinc-900/95 text-zinc-100'
@@ -375,7 +376,7 @@ export function SelectField({
                     e.stopPropagation();
                     commitSelection(idx);
                   }}
-                  className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-xs transition ${
+                  className={`flex min-h-[40px] w-full touch-manipulation items-center justify-between gap-2 rounded-lg px-2.5 py-2.5 text-left text-xs transition sm:min-h-[36px] sm:py-2 ${
                     opt.disabled
                       ? 'cursor-not-allowed opacity-40'
                       : isSelected
@@ -464,7 +465,7 @@ export function SelectField({
           }
         }}
         onKeyDown={handleKeyDown}
-        className={`flex w-full items-center justify-between transition focus:outline-none focus-visible:border-amber-400 focus-visible:ring-2 focus-visible:ring-amber-400/40 disabled:cursor-not-allowed disabled:opacity-50 ${sizeClasses} ${surfaceClasses} ${toneClasses}`}
+        className={`flex w-full touch-manipulation items-center justify-between transition focus:outline-none focus-visible:border-amber-400 focus-visible:ring-2 focus-visible:ring-amber-400/40 disabled:cursor-not-allowed disabled:opacity-50 ${sizeClasses} ${surfaceClasses} ${toneClasses}`}
       >
         <span className="flex min-w-0 flex-1 items-center gap-1.5 text-left">
           {leadingIcon && <span className="shrink-0">{leadingIcon}</span>}

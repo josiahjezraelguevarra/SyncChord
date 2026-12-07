@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Download, GitBranch, Search, X } from 'lucide-react';
+import { Download, GitBranch, Search } from 'lucide-react';
+import { ModalSheet } from '../ui/ModalSheet';
 import { SelectField } from '../ui/SelectField';
 import {
   db,
@@ -85,48 +86,27 @@ export function PullFromChurchModal({
   }
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="pull-church-title"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
+    <ModalSheet
+      isOpen={isOpen}
+      onClose={onClose}
+      title="Import from Organization Repo"
+      subtitle="Choose a master song and optionally pick a singer's key to pre-transpose it on import."
+      closeLabel="Close import modal"
+      maxWidth="2xl"
     >
-      <div className="flex max-h-[88dvh] w-full max-w-2xl flex-col rounded-2xl border border-zinc-800 bg-zinc-900 p-6 shadow-2xl">
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <h2 id="pull-church-title" className="text-lg font-bold text-zinc-50">
-              Import from Organization Repo
-            </h2>
-            <p className="text-xs text-zinc-400">
-              Choose a master song and optionally pick a singer&apos;s key to pre-transpose it on
-              import.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close import modal"
-            className="rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-800"
-          >
-            <X className="h-5 w-5" />
-          </button>
-        </div>
-
-        <div className="relative mt-4">
+      <div className="space-y-4">
+        <div className="relative">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
           <input
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search Organization master songs..."
-            className="w-full rounded-xl border border-zinc-700 bg-zinc-950 py-2 pl-9 pr-3 text-sm text-zinc-100"
+            className="min-h-[44px] w-full rounded-xl border border-zinc-700 bg-zinc-950 py-2 pl-9 pr-3 text-base text-zinc-100 placeholder:text-zinc-500 focus:border-amber-400 focus:outline-none sm:text-sm"
           />
         </div>
 
-        <div className="mt-4 flex-1 space-y-2.5 overflow-y-auto pr-1">
+        <div className="space-y-2.5">
           {filteredSongs.length === 0 ? (
             <p className="rounded-xl border border-dashed border-zinc-800 py-10 text-center text-xs text-zinc-500">
               No master songs in this Organization yet.
@@ -139,7 +119,7 @@ export function PullFromChurchModal({
               return (
                 <div
                   key={song.id}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-zinc-800 bg-zinc-950/80 p-3.5"
+                  className="flex flex-col gap-3 rounded-xl border border-zinc-800 bg-zinc-950/80 p-3.5 sm:flex-row sm:items-center sm:justify-between"
                 >
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
@@ -156,16 +136,16 @@ export function PullFromChurchModal({
                         {song.defaultKey}
                       </span>
                     </div>
-                    {song.artist && <p className="text-xs text-zinc-500">{song.artist}</p>}
+                    {song.artist && <p className="mt-0.5 text-xs text-zinc-500">{song.artist}</p>}
                   </div>
 
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <SelectField
                       ariaLabel={`Select singer key for ${song.title}`}
                       value={selectedKeyId}
                       size="sm"
                       menuMinWidth={190}
-                      className="min-w-[160px]"
+                      className="min-w-[160px] flex-1 sm:flex-none"
                       options={[
                         { value: '', label: `Default (${song.defaultKey})` },
                         ...songKeys.map((k) => {
@@ -188,7 +168,7 @@ export function PullFromChurchModal({
                       type="button"
                       disabled={busySongId === song.id}
                       onClick={() => void handleImport(song)}
-                      className="inline-flex items-center gap-1 rounded-xl bg-amber-500 px-3 py-1.5 text-xs font-bold text-zinc-950 hover:bg-amber-400 disabled:opacity-50"
+                      className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-amber-500 px-3.5 py-2 text-xs font-bold text-zinc-950 hover:bg-amber-400 disabled:opacity-50 sm:min-h-[36px] sm:py-1.5"
                     >
                       <Download className="h-3.5 w-3.5" />
                       {busySongId === song.id ? 'Importing...' : 'Import'}
@@ -200,6 +180,6 @@ export function PullFromChurchModal({
           )}
         </div>
       </div>
-    </div>
+    </ModalSheet>
   );
 }

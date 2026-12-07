@@ -124,3 +124,14 @@ This document tracks implementation progress across all 6 vertical-slice sprints
 - [x] **SC-1103:** Accessible portal-rendered `SelectField` component (`src/components/ui/SelectField.tsx`) + Vitest suite (`src/components/ui/__tests__/SelectField.test.tsx`)
 - [x] **SC-1104:** Song versioning UX (`SongEditorPage`, `ChurchSongEditorPage`, grouped cards in `SongbankPage` & `ChurchHubPage`, `PullFromChurchModal`, `SetlistBuilder`, `SingerKeyModal`, and Live Stage Version Switcher in `LiveStagePage`) + migrate all `<select>` elements to `SelectField`
 - [x] **SC-1105:** Full Vitest verification, local D1 migration check, production build, and push to `origin/dev`
+
+---
+
+## Sprint 12 — Overall UI/UX Polish & Mobile-First Optimization
+**Goal:** Deliver ergonomic mobile-first stage, editor, modal, workspace, and public layouts with bottom-sheet dialogs, iOS zoom-safe inputs, loading skeletons, and thumb-reachable stage controls.
+
+- [x] **SC-1201:** Safe-area CSS helpers (`.safe-pt`, `.safe-pb`, `.safe-mb`), `.scrollbar-none`, touch-action & overscroll containment (`src/index.css`), plus shared `ModalSheet`, `PageSkeleton`, and touch-hardened `SelectField`
+- [x] **SC-1202:** Migrate all 9 modals (`CreateSongbankModal`, `CreateChurchModal`, `ShareCodesModal`, `ChurchShareCodesModal`, `RosterModal`, `SetlistBuilder`, `PullFromChurchModal`, `SingerKeyModal`, `OfflineQrModal`) + Organization Send-to-Songbank picker to responsive mobile bottom sheets
+- [x] **SC-1203:** Overhaul `LiveStagePage`, `KeyTransposeBar`, and `ChordSheetViewer` with compact top header, Focus Mode toggle, thumb-friendly bottom transport bar, snap-scrolling section pills, and drawer quick filter
+- [x] **SC-1204:** Mobile-first `RawChordProEditor` Write/Preview tabs, sticky bottom chord palette in `TapToDropEditor`, and sticky save headers in `SongEditorPage` & `ChurchSongEditorPage`
+- [x] **SC-1205:** Mobile-first polish on `HomePage`, `SongbankPage`, `ChurchHubPage`, `PublicLayout`, `CookieConsentBanner`, `LandingPage`, `CookiesPolicyPage`, and `PairRedirectPage`, plus `ModalSheet` & `RawChordProEditor` Vitest specs

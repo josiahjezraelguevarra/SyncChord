@@ -41,7 +41,7 @@ export function PairRedirectPage() {
   }, [peers.length, targetBankId, navigate]);
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-xl flex-col justify-center gap-5 px-4 py-10">
+    <main className="safe-pt safe-pb mx-auto flex min-h-dvh max-w-xl flex-col justify-center gap-5 px-4 py-10">
       <div className="rounded-2xl border border-zinc-800 bg-zinc-900 p-6 shadow-xl">
         <div className="flex items-center gap-2.5">
           <Radio className="h-5 w-5 text-amber-400" />
@@ -60,7 +60,7 @@ export function PairRedirectPage() {
               setStageNameState(e.target.value);
               setStageName(e.target.value);
             }}
-            className="mt-1 w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100"
+            className="mt-1 min-h-[44px] w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-base text-zinc-100 sm:text-sm"
           />
         </div>
 
@@ -76,13 +76,16 @@ export function PairRedirectPage() {
         )}
 
         <div className="mt-4 flex items-center justify-between">
-          <Link to="/app" className="text-xs text-zinc-400 hover:text-zinc-200">
+          <Link
+            to="/app"
+            className="inline-flex min-h-[44px] items-center text-xs text-zinc-400 hover:text-zinc-200"
+          >
             Back to Workspace
           </Link>
           {targetBankId && (
             <Link
               to={`/bank/${targetBankId}/stage`}
-              className="inline-flex items-center gap-1 text-xs font-semibold text-amber-300"
+              className="inline-flex min-h-[44px] items-center gap-1 text-xs font-semibold text-amber-300"
             >
               Go to Stage
               <ArrowRight className="h-3.5 w-3.5" />

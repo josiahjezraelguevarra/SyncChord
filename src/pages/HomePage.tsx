@@ -271,7 +271,7 @@ export function HomePage() {
   }
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-3xl flex-col justify-between px-4 py-6 sm:px-6 sm:py-8">
+    <main className="safe-pt safe-pb mx-auto flex min-h-dvh max-w-3xl flex-col justify-between px-4 py-6 sm:px-6 sm:py-8">
       <div className="space-y-6">
         <header className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-800 pb-5">
           <div className="flex items-center gap-3">
@@ -317,7 +317,7 @@ export function HomePage() {
         </header>
 
         {/* Stage Identity Card */}
-        <section className="rounded-2xl border border-zinc-800 bg-zinc-900/70 p-5 shadow-lg">
+        <section className="rounded-2xl border border-zinc-800 bg-zinc-900/80 p-5 shadow-lg">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <label
               htmlFor="stage-name-input"
@@ -340,7 +340,7 @@ export function HomePage() {
             onBlur={() => setStageNameState(setStageName(stageName))}
             placeholder="e.g. Josiah (Keys), Sarah (Acoustic)"
             maxLength={40}
-            className="mt-2.5 w-full rounded-xl border border-zinc-700 bg-zinc-950 px-4 py-2.5 text-sm text-zinc-50 placeholder:text-zinc-500 focus:border-amber-400 focus:outline-none focus:ring-2 focus:ring-amber-400/20"
+            className="mt-2.5 min-h-[44px] w-full rounded-xl border border-zinc-700 bg-zinc-950 px-4 py-2.5 text-base text-zinc-50 placeholder:text-zinc-500 focus:border-amber-400 focus:outline-none focus:ring-2 focus:ring-amber-400/20 sm:text-sm"
           />
           {stageNameError ? (
             <p className="mt-2 text-xs text-rose-300">{stageNameError}</p>
@@ -355,7 +355,7 @@ export function HomePage() {
         <section className="grid gap-4 sm:grid-cols-2">
           <form
             onSubmit={handleJoinSubmit}
-            className="flex flex-col justify-between rounded-2xl border border-zinc-800 bg-zinc-900/70 p-5"
+            className="flex flex-col justify-between rounded-2xl border border-zinc-800 bg-zinc-900/80 p-5 shadow-sm"
           >
             <div>
               <h2 className="text-base font-bold text-zinc-50">Join with Room Code</h2>
@@ -380,7 +380,7 @@ export function HomePage() {
                   placeholder="JAM-1044 or TEAM-4821"
                   autoCapitalize="characters"
                   spellCheck={false}
-                  className="w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3.5 py-2.5 font-mono text-sm uppercase tracking-wider text-zinc-50 placeholder:text-zinc-600 focus:border-amber-400 focus:outline-none focus:ring-2 focus:ring-amber-400/20"
+                  className="min-h-[44px] w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3.5 py-2.5 font-mono text-base uppercase tracking-wider text-zinc-50 placeholder:text-zinc-600 focus:border-amber-400 focus:outline-none focus:ring-2 focus:ring-amber-400/20 sm:text-sm"
                 />
               </div>
 
@@ -394,14 +394,14 @@ export function HomePage() {
             <button
               type="submit"
               disabled={joining || !roomCode.trim()}
-              className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-zinc-100 px-4 py-2.5 text-sm font-semibold text-zinc-950 transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-50"
+              className="mt-4 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-zinc-100 px-4 py-2.5 text-sm font-semibold text-zinc-950 transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-50"
             >
               {joining ? 'Joining...' : 'Join Room'}
               <ArrowRight className="h-4 w-4" />
             </button>
           </form>
 
-          <div className="flex flex-col justify-between rounded-2xl border border-amber-500/25 bg-gradient-to-br from-amber-500/10 via-zinc-900/80 to-zinc-900 p-5">
+          <div className="flex flex-col justify-between rounded-2xl border border-amber-500/25 bg-gradient-to-br from-amber-500/10 via-zinc-900/80 to-zinc-900 p-5 shadow-sm">
             <div>
               <h2 className="text-base font-bold text-zinc-50">Create Organization or Songbank</h2>
               <p className="mt-1 text-xs text-zinc-300">
@@ -410,21 +410,21 @@ export function HomePage() {
               </p>
             </div>
 
-            <div className="mt-5 grid grid-cols-2 gap-2">
+            <div className="mt-5 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
               <button
                 type="button"
                 onClick={handleOpenCreateChurchModal}
-                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-amber-400/40 bg-zinc-950 px-3 py-2.5 text-xs font-semibold text-amber-200 transition hover:bg-zinc-800"
+                className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-amber-400/40 bg-zinc-950 px-3 py-2.5 text-xs font-semibold text-amber-200 transition hover:bg-zinc-800"
               >
-                <Building2 className="h-4 w-4" />
+                <Building2 className="h-4 w-4 shrink-0" />
                 Create Organization
               </button>
               <button
                 type="button"
                 onClick={handleOpenCreateModal}
-                className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-amber-500 px-3 py-2.5 text-xs font-semibold text-zinc-950 transition hover:bg-amber-400"
+                className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-amber-500 px-3 py-2.5 text-xs font-semibold text-zinc-950 transition hover:bg-amber-400"
               >
-                <Plus className="h-4 w-4" />
+                <Plus className="h-4 w-4 shrink-0" />
                 Create Songbank
               </button>
             </div>
@@ -496,13 +496,13 @@ export function HomePage() {
                             type="button"
                             onClick={() => setConfirmRemoveChurchId(church.id)}
                             aria-label={`Remove ${church.name} from local cache`}
-                            className="rounded-lg p-2 text-zinc-500 hover:bg-zinc-800 hover:text-rose-300"
+                            className="inline-flex min-h-[42px] min-w-[42px] items-center justify-center rounded-xl p-2 text-zinc-500 hover:bg-zinc-800 hover:text-rose-300"
                           >
                             <Trash2 className="h-4 w-4" />
                           </button>
                           <Link
                             to={`/org/${church.id}`}
-                            className="inline-flex items-center gap-1.5 rounded-xl bg-amber-500 px-3.5 py-2 text-xs font-bold text-zinc-950 hover:bg-amber-400"
+                            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-amber-500 px-3.5 py-2 text-xs font-bold text-zinc-950 hover:bg-amber-400"
                           >
                             Open Hub
                             <ArrowRight className="h-3.5 w-3.5" />
@@ -629,13 +629,13 @@ export function HomePage() {
                             type="button"
                             onClick={() => setConfirmRemoveId(bank.id)}
                             aria-label={`Remove ${bank.name} from local cache`}
-                            className="rounded-lg p-2 text-zinc-500 hover:bg-zinc-800 hover:text-rose-300"
+                            className="inline-flex min-h-[42px] min-w-[42px] items-center justify-center rounded-xl p-2 text-zinc-500 hover:bg-zinc-800 hover:text-rose-300"
                           >
                             <Trash2 className="h-4 w-4" />
                           </button>
                           <Link
                             to={`/bank/${bank.id}`}
-                            className="inline-flex items-center gap-1.5 rounded-xl bg-zinc-800 px-3.5 py-2 text-xs font-semibold text-zinc-100 hover:bg-zinc-700"
+                            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-zinc-800 px-3.5 py-2 text-xs font-semibold text-zinc-100 hover:bg-zinc-700"
                           >
                             Open
                             <ArrowRight className="h-3.5 w-3.5" />

@@ -58,7 +58,7 @@ export function InteractiveHeroPreview() {
               type="button"
               onClick={() => setTargetKey(keyName)}
               aria-pressed={targetKey === keyName}
-              className={`min-h-[36px] rounded-lg px-2.5 font-mono text-xs font-bold transition ${
+              className={`min-h-[40px] min-w-[40px] rounded-lg px-2.5 font-mono text-xs font-bold transition ${
                 targetKey === keyName
                   ? 'bg-amber-500 text-zinc-950'
                   : 'text-zinc-300 hover:bg-zinc-800'
@@ -73,7 +73,7 @@ export function InteractiveHeroPreview() {
           type="button"
           onClick={() => setCapoTwo((prev) => !prev)}
           aria-pressed={capoTwo}
-          className={`min-h-[36px] rounded-xl px-3 text-xs font-semibold transition ${
+          className={`min-h-[40px] rounded-xl px-3 text-xs font-semibold transition ${
             capoTwo
               ? 'bg-amber-500/20 text-amber-300 ring-1 ring-amber-400/50'
               : 'bg-zinc-950 text-zinc-300 ring-1 ring-zinc-800 hover:bg-zinc-800'
@@ -86,7 +86,7 @@ export function InteractiveHeroPreview() {
           type="button"
           onClick={() => setShowNashville((prev) => !prev)}
           aria-pressed={showNashville}
-          className={`min-h-[36px] rounded-xl px-3 text-xs font-semibold transition ${
+          className={`min-h-[40px] rounded-xl px-3 text-xs font-semibold transition ${
             showNashville
               ? 'bg-sky-500/20 text-sky-300 ring-1 ring-sky-400/50'
               : 'bg-zinc-950 text-zinc-300 ring-1 ring-zinc-800 hover:bg-zinc-800'

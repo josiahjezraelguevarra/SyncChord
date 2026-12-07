@@ -144,7 +144,7 @@ export function CookiesPolicyPage() {
             </span>
           </div>
 
-          <dl className="grid grid-cols-3 gap-3 text-center">
+          <dl className="grid grid-cols-1 gap-2.5 text-center sm:grid-cols-3 sm:gap-3">
             <div className="rounded-xl border border-zinc-800 bg-zinc-950 p-3">
               <dt className="text-[11px] uppercase text-zinc-400">Cached Songbanks</dt>
               <dd className="mt-1 font-mono text-lg font-bold text-zinc-100">{counts.songbanks}</dd>

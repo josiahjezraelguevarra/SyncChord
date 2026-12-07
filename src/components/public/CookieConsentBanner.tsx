@@ -19,7 +19,7 @@ export function CookieConsentBanner() {
     <div
       role="region"
       aria-label="Cookies and local storage notice"
-      className="fixed inset-x-0 bottom-0 z-50 border-t border-zinc-800 bg-zinc-950/95 p-3 shadow-2xl backdrop-blur-md sm:p-4"
+      className="safe-pb animate-sc-sheet fixed inset-x-0 bottom-0 z-50 border-t border-zinc-800 bg-zinc-950/95 p-3 shadow-2xl backdrop-blur-md sm:p-4"
     >
       <div className="mx-auto flex max-w-5xl flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-start gap-3">
@@ -37,10 +37,10 @@ export function CookieConsentBanner() {
           </div>
         </div>
 
-        <div className="flex shrink-0 flex-wrap items-center gap-2">
+        <div className="grid shrink-0 grid-cols-2 items-center gap-2 sm:flex sm:flex-wrap">
           <Link
             to="/cookies"
-            className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-zinc-700 bg-zinc-900 px-3.5 text-xs font-semibold text-zinc-200 transition hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+            className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-zinc-700 bg-zinc-900 px-3 text-center text-xs font-semibold text-zinc-200 transition hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 sm:px-3.5"
           >
             Storage &amp; Cookies Policy
           </Link>

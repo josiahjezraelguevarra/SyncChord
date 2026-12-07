@@ -1,9 +1,10 @@
 import { useEffect, useId, useState } from 'react';
-import { Camera, Check, Copy, QrCode, Radio, X } from 'lucide-react';
+import { Camera, Check, Copy, QrCode, Radio } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { Html5Qrcode } from 'html5-qrcode';
 import { buildCopyToken, buildPairingUrl } from '../../lib/sdpCompressor';
 import type { WebRtcMeshTransport } from '../../sync/webrtcQrTransport';
+import { ModalSheet } from '../ui/ModalSheet';
 
 interface OfflineQrModalProps {
   isOpen: boolean;
@@ -165,56 +166,31 @@ export function OfflineQrModal({
   const origin = typeof window !== 'undefined' ? window.location.origin : 'https://syncchord.app';
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="offline-qr-title"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) {
-          setScanning(false);
-          onClose();
-        }
+    <ModalSheet
+      isOpen={isOpen}
+      onClose={() => {
+        setScanning(false);
+        onClose();
       }}
+      title="Hotspot P2P Pairing (Mesh WebRTC)"
+      subtitle="Pair devices over a phone Wi-Fi hotspot with zero internet."
+      icon={<Radio className="h-5 w-5 text-amber-400" />}
+      closeLabel="Close P2P pairing modal"
+      maxWidth="lg"
     >
-      <div className="max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-2xl border border-zinc-800 bg-zinc-900 p-6 shadow-2xl">
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <Radio className="h-5 w-5 text-amber-400" />
-            <div>
-              <h2 id="offline-qr-title" className="text-lg font-bold text-zinc-50">
-                Hotspot P2P Pairing (Mesh WebRTC)
-              </h2>
-              <p className="text-xs text-zinc-400">
-                Pair devices over a phone Wi-Fi hotspot with zero internet.
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={() => {
-              setScanning(false);
-              onClose();
-            }}
-            aria-label="Close P2P pairing modal"
-            className="rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-800"
-          >
-            <X className="h-5 w-5" />
-          </button>
-        </div>
-
-        <div className="mt-4 inline-flex w-full rounded-xl bg-zinc-950 p-1 ring-1 ring-zinc-800">
+      <div>
+        <div className="grid w-full grid-cols-2 rounded-xl bg-zinc-950 p-1 ring-1 ring-zinc-800">
           <button
             type="button"
             onClick={() => {
               setScanning(false);
               setTab('host');
             }}
-            className={`flex-1 rounded-lg py-1.5 text-xs font-semibold transition ${
+            className={`min-h-[40px] rounded-lg px-2 py-1.5 text-xs font-semibold transition ${
               tab === 'host' ? 'bg-amber-500 text-zinc-950' : 'text-zinc-300'
             }`}
           >
-            1. Host Peer (Show Offer)
+            1. Host Peer (Offer)
           </button>
           <button
             type="button"
@@ -222,11 +198,11 @@ export function OfflineQrModal({
               setScanning(false);
               setTab('join');
             }}
-            className={`flex-1 rounded-lg py-1.5 text-xs font-semibold transition ${
+            className={`min-h-[40px] rounded-lg px-2 py-1.5 text-xs font-semibold transition ${
               tab === 'join' ? 'bg-amber-500 text-zinc-950' : 'text-zinc-300'
             }`}
           >
-            2. Joiner (Scan Offer)
+            2. Joiner (Scan)
           </button>
         </div>
 
@@ -236,7 +212,7 @@ export function OfflineQrModal({
             <button
               type="button"
               onClick={() => setScanning(false)}
-              className="w-full rounded-lg bg-zinc-800 py-1.5 text-xs font-semibold text-zinc-200"
+              className="min-h-[44px] w-full rounded-lg bg-zinc-800 py-2 text-xs font-semibold text-zinc-200"
             >
               Stop Camera
             </button>
@@ -261,7 +237,7 @@ export function OfflineQrModal({
                 type="button"
                 onClick={() => void handleGenerateOffer()}
                 disabled={!transport || busy}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-amber-500 px-4 py-2.5 text-sm font-semibold text-zinc-950 hover:bg-amber-400 disabled:opacity-50"
+                className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-amber-500 px-4 py-2.5 text-sm font-semibold text-zinc-950 hover:bg-amber-400 disabled:opacity-50"
               >
                 <QrCode className="h-4 w-4" />
                 {busy ? 'Gathering Hotspot IPs...' : 'Generate Offer QR'}
@@ -269,13 +245,13 @@ export function OfflineQrModal({
             ) : (
               <>
                 <div className="flex flex-col items-center gap-3 rounded-2xl border border-zinc-800 bg-zinc-950 p-4">
-                  <div className="rounded-xl bg-white p-3">
-                    <QRCodeSVG value={buildPairingUrl(origin, offerToken)} size={180} />
+                  <div className="max-w-full rounded-xl bg-white p-3">
+                    <QRCodeSVG value={buildPairingUrl(origin, offerToken)} size={180} className="h-auto w-full max-w-[180px]" />
                   </div>
                   <button
                     type="button"
                     onClick={() => void copyText(buildCopyToken(offerToken))}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-zinc-800 px-3 py-1.5 text-xs font-semibold text-zinc-200 hover:bg-zinc-700"
+                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-zinc-800 px-3.5 py-1.5 text-xs font-semibold text-zinc-200 hover:bg-zinc-700"
                   >
                     {copied ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
                     {copied ? 'Copied Offer Token' : 'Copy Offer Token (Fallback)'}
@@ -283,14 +259,14 @@ export function OfflineQrModal({
                 </div>
 
                 <form onSubmit={handleAcceptAnswer} className="space-y-2.5">
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <label htmlFor="host-answer-input" className="text-xs font-semibold text-zinc-300">
                       Step 3: Scan or Paste Joiner&apos;s Answer
                     </label>
                     <button
                       type="button"
                       onClick={() => setScanning((s) => !s)}
-                      className="inline-flex items-center gap-1 rounded-lg bg-zinc-800 px-2.5 py-1 text-xs font-medium text-amber-300"
+                      className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-zinc-800 px-3 py-1 text-xs font-medium text-amber-300 hover:bg-zinc-700"
                     >
                       <Camera className="h-3.5 w-3.5" />
                       Scan Answer QR
@@ -302,12 +278,12 @@ export function OfflineQrModal({
                     value={answerInput}
                     onChange={(e) => setAnswerInput(e.target.value)}
                     placeholder="Paste SC1:... answer token here"
-                    className="w-full rounded-xl border border-zinc-700 bg-zinc-950 p-2.5 font-mono text-xs text-zinc-100"
+                    className="w-full rounded-xl border border-zinc-700 bg-zinc-950 p-2.5 font-mono text-base text-zinc-100 sm:text-xs"
                   />
                   <button
                     type="submit"
                     disabled={!answerInput.trim() || busy}
-                    className="w-full rounded-xl bg-emerald-500 py-2 text-xs font-bold text-zinc-950 hover:bg-emerald-400 disabled:opacity-50"
+                    className="min-h-[44px] w-full rounded-xl bg-emerald-500 py-2 text-xs font-bold text-zinc-950 hover:bg-emerald-400 disabled:opacity-50"
                   >
                     Complete Connection
                   </button>
@@ -320,14 +296,14 @@ export function OfflineQrModal({
         {tab === 'join' && (
           <div className="mt-4 space-y-4">
             <form onSubmit={handleAcceptOffer} className="space-y-2.5">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <label htmlFor="joiner-offer-input" className="text-xs font-semibold text-zinc-300">
                   Step 1: Scan or Paste Host&apos;s Offer
                 </label>
                 <button
                   type="button"
                   onClick={() => setScanning((s) => !s)}
-                  className="inline-flex items-center gap-1 rounded-lg bg-zinc-800 px-2.5 py-1 text-xs font-medium text-amber-300"
+                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-zinc-800 px-3 py-1 text-xs font-medium text-amber-300 hover:bg-zinc-700"
                 >
                   <Camera className="h-3.5 w-3.5" />
                   Scan Offer QR
@@ -339,12 +315,12 @@ export function OfflineQrModal({
                 value={offerInput}
                 onChange={(e) => setOfferInput(e.target.value)}
                 placeholder="Paste SC1:... offer token or /pair?d=... URL"
-                className="w-full rounded-xl border border-zinc-700 bg-zinc-950 p-2.5 font-mono text-xs text-zinc-100"
+                className="w-full rounded-xl border border-zinc-700 bg-zinc-950 p-2.5 font-mono text-base text-zinc-100 sm:text-xs"
               />
               <button
                 type="submit"
                 disabled={!offerInput.trim() || !transport || busy}
-                className="w-full rounded-xl bg-amber-500 py-2 text-xs font-bold text-zinc-950 hover:bg-amber-400 disabled:opacity-50"
+                className="min-h-[44px] w-full rounded-xl bg-amber-500 py-2 text-xs font-bold text-zinc-950 hover:bg-amber-400 disabled:opacity-50"
               >
                 {busy ? 'Building Answer...' : 'Generate Answer QR'}
               </button>
@@ -352,13 +328,13 @@ export function OfflineQrModal({
 
             {answerToken && (
               <div className="flex flex-col items-center gap-3 rounded-2xl border border-zinc-800 bg-zinc-950 p-4">
-                <div className="rounded-xl bg-white p-3">
-                  <QRCodeSVG value={buildCopyToken(answerToken)} size={180} />
+                <div className="max-w-full rounded-xl bg-white p-3">
+                  <QRCodeSVG value={buildCopyToken(answerToken)} size={180} className="h-auto w-full max-w-[180px]" />
                 </div>
                 <button
                   type="button"
                   onClick={() => void copyText(buildCopyToken(answerToken))}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-zinc-800 px-3 py-1.5 text-xs font-semibold text-zinc-200 hover:bg-zinc-700"
+                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-zinc-800 px-3.5 py-1.5 text-xs font-semibold text-zinc-200 hover:bg-zinc-700"
                 >
                   {copied ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
                   {copied ? 'Copied Answer Token' : 'Copy Answer Token'}
@@ -368,6 +344,6 @@ export function OfflineQrModal({
           </div>
         )}
       </div>
-    </div>
+    </ModalSheet>
   );
 }

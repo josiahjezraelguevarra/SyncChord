@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, Code2, GitBranch, Hand, Save } from 'lucide-react';
 import { RawChordProEditor } from '../components/editor/RawChordProEditor';
 import { TapToDropEditor } from '../components/editor/TapToDropEditor';
+import { PageSkeleton } from '../components/ui/PageSkeleton';
 import { SelectField } from '../components/ui/SelectField';
 import { db } from '../db/dexie';
 import { ALL_KEYS, type DetectedSongMetadata } from '../lib/chordEngine';
@@ -137,11 +138,7 @@ export function ChurchSongEditorPage() {
   }
 
   if (loading) {
-    return (
-      <main className="mx-auto max-w-5xl px-4 py-10 text-sm text-zinc-400">
-        Loading Organization song editor...
-      </main>
-    );
+    return <PageSkeleton variant="editor" label="Loading Organization song editor..." />;
   }
 
   function handleMetadataDetected(meta: DetectedSongMetadata) {
@@ -161,33 +158,33 @@ export function ChurchSongEditorPage() {
   }
 
   return (
-    <main className="mx-auto max-w-5xl px-4 py-6 sm:px-6">
+    <main className="safe-pb mx-auto max-w-5xl px-4 py-4 sm:px-6 sm:py-6">
       <form onSubmit={handleSave} className="space-y-5">
-        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-800 pb-4">
+        <header className="safe-pt sticky top-0 z-20 -mx-4 flex flex-col gap-3 border-b border-zinc-800/90 bg-zinc-950/95 px-4 py-3 backdrop-blur-md sm:static sm:mx-0 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:bg-transparent sm:px-0 sm:py-0 sm:pb-4 sm:backdrop-blur-none">
           <div className="flex items-center gap-3">
             <Link
               to={`/org/${churchId}`}
-              className="rounded-xl bg-zinc-900 p-2 text-zinc-300 ring-1 ring-zinc-800 hover:bg-zinc-800"
+              className="inline-flex min-h-[42px] min-w-[42px] shrink-0 items-center justify-center rounded-xl bg-zinc-900 p-2 text-zinc-300 ring-1 ring-zinc-800 hover:bg-zinc-800"
               aria-label="Back to Organization Hub"
             >
               <ArrowLeft className="h-5 w-5" />
             </Link>
-            <div>
-              <h1 className="text-lg font-bold text-zinc-50">
+            <div className="min-w-0">
+              <h1 className="truncate text-lg font-bold text-zinc-50">
                 {songId ? 'Edit Organization Master Song' : 'Add Organization Master Song'}
               </h1>
-              <p className="text-xs text-zinc-400">
+              <p className="truncate text-xs text-zinc-400">
                 Centralized chart in your Organization repository—track singer keys on the hub.
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
-            <div className="inline-flex rounded-xl bg-zinc-900 p-1 ring-1 ring-zinc-800">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="grid w-full grid-cols-2 rounded-xl bg-zinc-900 p-1 ring-1 ring-zinc-800 sm:inline-flex sm:w-auto">
               <button
                 type="button"
                 onClick={() => setMode('tap')}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                className={`inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition sm:min-h-[32px] ${
                   mode === 'tap' ? 'bg-amber-500 text-zinc-950' : 'text-zinc-300 hover:text-white'
                 }`}
               >
@@ -197,7 +194,7 @@ export function ChurchSongEditorPage() {
               <button
                 type="button"
                 onClick={() => setMode('raw')}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                className={`inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition sm:min-h-[32px] ${
                   mode === 'raw' ? 'bg-amber-500 text-zinc-950' : 'text-zinc-300 hover:text-white'
                 }`}
               >
@@ -211,7 +208,7 @@ export function ChurchSongEditorPage() {
                 type="button"
                 disabled={saving || !title.trim()}
                 onClick={() => void handleSaveAsNewVersion()}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-amber-500/40 bg-amber-500/15 px-3.5 py-2 text-xs font-semibold text-amber-200 hover:bg-amber-500/25 disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-amber-500/40 bg-amber-500/15 px-3.5 py-2 text-xs font-semibold text-amber-200 hover:bg-amber-500/25 disabled:cursor-not-allowed disabled:opacity-50 sm:flex-none"
               >
                 <GitBranch className="h-3.5 w-3.5" />
                 Save as New Version
@@ -221,7 +218,7 @@ export function ChurchSongEditorPage() {
             <button
               type="submit"
               disabled={saving || !title.trim()}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-amber-500 px-4 py-2 text-sm font-semibold text-zinc-950 hover:bg-amber-400 disabled:opacity-50"
+              className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-amber-500 px-4 py-2 text-sm font-semibold text-zinc-950 hover:bg-amber-400 disabled:opacity-50 sm:flex-none"
             >
               <Save className="h-4 w-4" />
               {saving ? 'Saving...' : 'Save Master Song'}
@@ -261,7 +258,7 @@ export function ChurchSongEditorPage() {
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="e.g. Goodness of God"
-              className="mt-1 w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-50"
+              className="mt-1 min-h-[44px] w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-base text-zinc-50 focus:border-amber-400 focus:outline-none sm:text-sm"
             />
           </div>
 
@@ -278,7 +275,7 @@ export function ChurchSongEditorPage() {
               value={artist}
               onChange={(e) => setArtist(e.target.value)}
               placeholder="Bethel Music"
-              className="mt-1 w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-50"
+              className="mt-1 min-h-[44px] w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-base text-zinc-50 focus:border-amber-400 focus:outline-none sm:text-sm"
             />
           </div>
 
@@ -317,7 +314,7 @@ export function ChurchSongEditorPage() {
               max={300}
               value={tempoBpm}
               onChange={(e) => setTempoBpm(Number(e.target.value) || 120)}
-              className="mt-1 w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-50"
+              className="mt-1 min-h-[44px] w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-base text-zinc-50 focus:border-amber-400 focus:outline-none sm:text-sm"
             />
           </div>
 
@@ -328,7 +325,7 @@ export function ChurchSongEditorPage() {
             >
               Version / Arrangement (Optional — e.g. Original, Acoustic, Youth Cut)
             </label>
-            <div className="mt-1 flex flex-wrap items-center gap-2">
+            <div className="mt-1 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
               <input
                 ref={versionInputRef}
                 id="church-song-version"
@@ -336,7 +333,7 @@ export function ChurchSongEditorPage() {
                 value={versionLabel}
                 onChange={(e) => setVersionLabel(e.target.value)}
                 placeholder="e.g. Acoustic, Extended Bridge, Bilingual"
-                className="min-w-[220px] flex-1 rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-50 focus:border-amber-400 focus:outline-none"
+                className="min-h-[44px] w-full flex-1 rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-base text-zinc-50 focus:border-amber-400 focus:outline-none sm:min-w-[220px] sm:text-sm"
               />
               <div className="flex flex-wrap items-center gap-1.5">
                 {VERSION_PRESETS.map((preset) => (
@@ -344,7 +341,7 @@ export function ChurchSongEditorPage() {
                     key={preset}
                     type="button"
                     onClick={() => setVersionLabel(preset)}
-                    className={`rounded-lg px-2.5 py-1 text-xs font-medium transition ${
+                    className={`min-h-[34px] rounded-lg px-2.5 py-1 text-xs font-medium transition ${
                       versionLabel.trim().toLowerCase() === preset.toLowerCase()
                         ? 'bg-amber-500/20 text-amber-300 ring-1 ring-amber-400/50'
                         : 'bg-zinc-950 text-zinc-400 ring-1 ring-zinc-800 hover:bg-zinc-800 hover:text-zinc-200'

@@ -155,9 +155,9 @@ export function TapToDropEditor({
               key={label}
               type="button"
               onClick={() => appendSection(label)}
-              className="inline-flex items-center gap-1 rounded-lg bg-zinc-800 px-2.5 py-1 text-xs font-medium text-zinc-200 hover:bg-zinc-700"
+              className="inline-flex min-h-[36px] items-center gap-1 rounded-lg bg-zinc-800 px-3 py-1.5 text-xs font-medium text-zinc-200 hover:bg-zinc-700"
             >
-              <Plus className="h-3 w-3 text-amber-400" />
+              <Plus className="h-3.5 w-3.5 text-amber-400" />
               {label}
             </button>
           ))}
@@ -166,7 +166,7 @@ export function TapToDropEditor({
         <button
           type="button"
           onClick={() => setShowPasteBox((prev) => !prev)}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-amber-500/35 bg-amber-500/10 px-3 py-1.5 text-xs font-semibold text-amber-200 hover:bg-amber-500/20"
+          className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-amber-500/35 bg-amber-500/10 px-3 py-1.5 text-xs font-semibold text-amber-200 hover:bg-amber-500/20"
         >
           <ClipboardPaste className="h-3.5 w-3.5" />
           Paste Lyrics / Chords
@@ -192,20 +192,20 @@ export function TapToDropEditor({
             value={pasteDraft}
             onChange={(e) => setPasteDraft(e.target.value)}
             placeholder={'[Verse 1]\nG              C\nAmazing grace how sweet the sound'}
-            className="w-full rounded-xl border border-zinc-700 bg-zinc-950 p-3 font-mono text-xs text-zinc-100 placeholder:text-zinc-600 focus:border-amber-400 focus:outline-none"
+            className="w-full rounded-xl border border-zinc-700 bg-zinc-950 p-3 font-mono text-base text-zinc-100 placeholder:text-zinc-600 focus:border-amber-400 focus:outline-none sm:text-xs"
           />
           <div className="flex justify-end gap-2">
             <button
               type="button"
               onClick={() => setShowPasteBox(false)}
-              className="rounded-lg px-3 py-1.5 text-xs font-medium text-zinc-400 hover:bg-zinc-800"
+              className="min-h-[40px] rounded-lg px-3.5 py-1.5 text-xs font-medium text-zinc-400 hover:bg-zinc-800"
             >
               Cancel
             </button>
             <button
               type="button"
               onClick={handleApplyPaste}
-              className="rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-semibold text-zinc-950 hover:bg-amber-400"
+              className="min-h-[40px] rounded-lg bg-amber-500 px-4 py-1.5 text-xs font-semibold text-zinc-950 hover:bg-amber-400"
             >
               Convert &amp; Append
             </button>
@@ -260,7 +260,7 @@ export function TapToDropEditor({
                           });
                           setCustomChord(slot.chord);
                         }}
-                        className={`group flex flex-col items-start rounded-lg px-1.5 py-1 text-left transition ${
+                        className={`group flex min-h-[44px] flex-col items-start rounded-lg px-2 py-1.5 text-left transition ${
                           isSelected
                             ? 'bg-amber-500/20 ring-2 ring-amber-400'
                             : 'hover:bg-zinc-800/80'
@@ -288,9 +288,9 @@ export function TapToDropEditor({
         )}
       </div>
 
-      {/* Key-Aware Chord Palette Drawer */}
+      {/* Sticky Key-Aware Chord Palette Drawer */}
       {selectedTarget && activeSlot && (
-        <div className="rounded-2xl border border-amber-500/40 bg-zinc-900 p-4 shadow-xl">
+        <div className="safe-mb sticky bottom-3 z-30 max-h-[55dvh] overflow-y-auto overscroll-contain rounded-2xl border border-amber-500/40 bg-zinc-900/95 p-4 shadow-2xl shadow-black/70 backdrop-blur-md">
           <div className="flex items-center justify-between gap-2">
             <div>
               <span className="text-xs font-semibold uppercase tracking-wider text-amber-300">
@@ -310,7 +310,7 @@ export function TapToDropEditor({
                   onClick={() =>
                     updateSlotChord(selectedTarget.lineIndex, selectedTarget.slotIndex, '')
                   }
-                  className="inline-flex items-center gap-1 rounded-lg bg-rose-500/15 px-2.5 py-1 text-xs font-medium text-rose-300 hover:bg-rose-500/25"
+                  className="inline-flex min-h-[38px] items-center gap-1 rounded-lg bg-rose-500/15 px-3 py-1.5 text-xs font-medium text-rose-300 hover:bg-rose-500/25"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                   Clear
@@ -318,8 +318,9 @@ export function TapToDropEditor({
               )}
               <button
                 type="button"
+                aria-label="Close chord picker"
                 onClick={() => setSelectedTarget(null)}
-                className="rounded-lg p-1 text-zinc-400 hover:bg-zinc-800"
+                className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg text-zinc-400 hover:bg-zinc-800"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -339,7 +340,7 @@ export function TapToDropEditor({
                     onClick={() =>
                       updateSlotChord(selectedTarget.lineIndex, selectedTarget.slotIndex, chord)
                     }
-                    className={`rounded-lg px-3 py-1.5 font-mono text-xs font-bold transition ${
+                    className={`min-h-[38px] rounded-lg px-3.5 py-1.5 font-mono text-xs font-bold transition ${
                       activeSlot.chord === chord
                         ? 'bg-amber-500 text-zinc-950'
                         : 'bg-zinc-800 text-amber-300 hover:bg-zinc-700'
@@ -363,7 +364,7 @@ export function TapToDropEditor({
                     onClick={() =>
                       updateSlotChord(selectedTarget.lineIndex, selectedTarget.slotIndex, chord)
                     }
-                    className={`rounded-lg px-2.5 py-1.5 font-mono text-xs font-semibold transition ${
+                    className={`min-h-[38px] rounded-lg px-3 py-1.5 font-mono text-xs font-semibold transition ${
                       activeSlot.chord === chord
                         ? 'bg-amber-500 text-zinc-950'
                         : 'bg-zinc-950 text-zinc-200 ring-1 ring-zinc-700 hover:bg-zinc-800'
@@ -387,11 +388,11 @@ export function TapToDropEditor({
                 value={customChord}
                 onChange={(e) => setCustomChord(e.target.value)}
                 placeholder="Custom e.g. F#m7/A"
-                className="flex-1 rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-1.5 font-mono text-xs text-zinc-100 placeholder:text-zinc-600 focus:border-amber-400 focus:outline-none"
+                className="min-h-[42px] flex-1 rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-1.5 font-mono text-base text-zinc-100 placeholder:text-zinc-600 focus:border-amber-400 focus:outline-none sm:text-xs"
               />
               <button
                 type="submit"
-                className="rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-semibold text-zinc-950 hover:bg-amber-400"
+                className="min-h-[42px] rounded-lg bg-amber-500 px-4 py-1.5 text-xs font-semibold text-zinc-950 hover:bg-amber-400"
               >
                 Apply
               </button>

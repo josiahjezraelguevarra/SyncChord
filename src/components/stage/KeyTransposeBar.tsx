@@ -96,71 +96,85 @@ export function KeyTransposeBar({
 
   return (
     <div
-      className={`relative border-b px-4 py-2.5 ${
+      className={`relative border-b px-3 py-2 sm:px-4 sm:py-2.5 ${
         isLight ? 'border-zinc-200 bg-zinc-50 text-zinc-900' : 'border-zinc-800 bg-zinc-900 text-zinc-100'
       }`}
     >
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2">
+      <div className="mx-auto flex max-w-6xl flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
         {/* Band Live Key Stepper */}
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
-            Key
-          </span>
+        <div className="flex flex-wrap items-center justify-between gap-2 sm:justify-start">
+          <div className="flex items-center gap-2">
+            <span className={`text-[11px] font-semibold uppercase tracking-wider ${isLight ? 'text-zinc-600' : 'text-zinc-400'}`}>
+              Key
+            </span>
 
-          <div className="inline-flex items-center rounded-xl border border-zinc-700/60 bg-zinc-950/80 p-0.5 text-zinc-100">
-            <button
-              type="button"
-              onClick={() => stepKey(-1)}
-              disabled={!canBroadcastKey}
-              aria-label="Transpose down"
-              className="rounded-lg p-1.5 hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              <ChevronLeft className="h-4 w-4" />
-            </button>
+            <div className="inline-flex items-center rounded-xl border border-zinc-700/60 bg-zinc-950/90 p-0.5 text-zinc-100">
+              <button
+                type="button"
+                onClick={() => stepKey(-1)}
+                disabled={!canBroadcastKey}
+                aria-label="Transpose down"
+                className="inline-flex min-h-[38px] min-w-[38px] items-center justify-center rounded-lg hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-40 sm:min-h-[32px] sm:min-w-[32px]"
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </button>
 
-            <SelectField
-              ariaLabel="Live band key"
-              value={liveTargetKey}
-              options={KEY_OPTIONS}
-              disabled={!canBroadcastKey}
-              size="inline"
-              tone="accent"
-              theme="dark"
-              menuMinWidth={96}
-              className="w-16"
-              onChange={onLiveKeyChange}
-            />
+              <SelectField
+                ariaLabel="Live band key"
+                value={liveTargetKey}
+                options={KEY_OPTIONS}
+                disabled={!canBroadcastKey}
+                size="inline"
+                tone="accent"
+                theme="dark"
+                menuMinWidth={96}
+                className="w-16"
+                onChange={onLiveKeyChange}
+              />
 
-            <button
-              type="button"
-              onClick={() => stepKey(1)}
-              disabled={!canBroadcastKey}
-              aria-label="Transpose up"
-              className="rounded-lg p-1.5 hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              <ChevronRight className="h-4 w-4" />
-            </button>
+              <button
+                type="button"
+                onClick={() => stepKey(1)}
+                disabled={!canBroadcastKey}
+                aria-label="Transpose up"
+                className="inline-flex min-h-[38px] min-w-[38px] items-center justify-center rounded-lg hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-40 sm:min-h-[32px] sm:min-w-[32px]"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </button>
+            </div>
+
+            {liveTargetKey !== originalKey && (
+              <span className={`text-[11px] ${isLight ? 'text-zinc-600' : 'text-zinc-400'}`}>
+                (Orig: {originalKey})
+              </span>
+            )}
           </div>
 
-          {liveTargetKey !== originalKey && (
-            <span className="text-[11px] text-zinc-400">(Orig: {originalKey})</span>
-          )}
+          <div className="flex flex-wrap items-center gap-1.5">
+            {capoInfo && (
+              <span className={`rounded-lg px-2.5 py-1 text-xs font-bold ring-1 ${
+                isLight
+                  ? 'bg-amber-100 text-amber-800 ring-amber-300'
+                  : 'bg-amber-500/15 text-amber-400 ring-amber-500/30'
+              }`}>
+                Capo {capoInfo.capoFret} — Play {capoInfo.playedKey}
+              </span>
+            )}
 
-          {capoInfo && (
-            <span className="rounded-lg bg-amber-500/15 px-2.5 py-1 text-xs font-bold text-amber-400 ring-1 ring-amber-500/30">
-              Capo {capoInfo.capoFret} — Play {capoInfo.playedKey}
-            </span>
-          )}
-
-          {showNashville && (
-            <span className="rounded-lg bg-sky-500/15 px-2 py-1 text-xs font-bold text-sky-400 ring-1 ring-sky-500/30">
-              Nashville (1-4-5)
-            </span>
-          )}
+            {showNashville && (
+              <span className={`rounded-lg px-2 py-1 text-xs font-bold ring-1 ${
+                isLight
+                  ? 'bg-sky-100 text-sky-800 ring-sky-300'
+                  : 'bg-sky-500/15 text-sky-400 ring-sky-500/30'
+              }`}>
+                Nashville (1-4-5)
+              </span>
+            )}
+          </div>
         </div>
 
         {/* Local Musician Controls */}
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
           <div
             role="group"
             aria-label="Stage view mode"
@@ -183,7 +197,7 @@ export function KeyTransposeBar({
                 aria-pressed={displayMode === opt.value}
                 title={opt.title}
                 onClick={() => onDisplayModeChange?.(opt.value)}
-                className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
+                className={`min-h-[36px] rounded-lg px-2.5 py-1 text-xs font-semibold transition sm:min-h-[30px] ${
                   displayMode === opt.value
                     ? 'bg-amber-500 text-zinc-950 shadow-sm'
                     : isLight
@@ -199,7 +213,7 @@ export function KeyTransposeBar({
           <button
             type="button"
             onClick={onToggleLocalLock}
-            className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
+            className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition sm:min-h-[34px] ${
               localLocked
                 ? 'bg-amber-500 text-zinc-950'
                 : isLight
@@ -214,9 +228,11 @@ export function KeyTransposeBar({
           <button
             type="button"
             onClick={() => setShowOverrides((s) => !s)}
-            className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
+            className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition sm:min-h-[34px] ${
               showOverrides || capoFret > 0 || showNashville || accidentalPref !== 'auto'
-                ? 'border border-amber-500/40 bg-amber-500/15 text-amber-300'
+                ? isLight
+                  ? 'border border-amber-500/60 bg-amber-100 text-amber-900'
+                  : 'border border-amber-500/40 bg-amber-500/15 text-amber-300'
                 : isLight
                   ? 'bg-zinc-200 text-zinc-800 hover:bg-zinc-300'
                   : 'bg-zinc-800 text-zinc-200 hover:bg-zinc-700'
@@ -230,11 +246,20 @@ export function KeyTransposeBar({
 
       {/* Musician Local Override Drawer */}
       {showOverrides && (
-        <div className="mx-auto mt-3 max-w-6xl rounded-2xl border border-zinc-700/70 bg-zinc-950 p-4 text-zinc-100 shadow-xl">
+        <div
+          className={`mx-auto mt-3 max-h-[55dvh] max-w-6xl overflow-y-auto overscroll-contain rounded-2xl border p-4 shadow-xl ${
+            isLight
+              ? 'border-zinc-300 bg-white text-zinc-900'
+              : 'border-zinc-700/70 bg-zinc-950 text-zinc-100'
+          }`}
+        >
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {/* Capo */}
             <div>
-              <label htmlFor="local-capo-select" className="text-[11px] font-semibold uppercase text-zinc-400">
+              <label
+                htmlFor="local-capo-select"
+                className={`text-[11px] font-semibold uppercase ${isLight ? 'text-zinc-600' : 'text-zinc-400'}`}
+              >
                 Personal Capo
               </label>
               <SelectField
@@ -243,7 +268,7 @@ export function KeyTransposeBar({
                 options={capoOptions}
                 size="sm"
                 tone="accent"
-                theme="dark"
+                theme={theme}
                 className="mt-1"
                 menuMinWidth={190}
                 onChange={(val) => onCapoChange(Number(val))}
@@ -252,17 +277,25 @@ export function KeyTransposeBar({
 
             {/* Accidentals */}
             <div>
-              <span className="block text-[11px] font-semibold uppercase text-zinc-400">
+              <span className={`block text-[11px] font-semibold uppercase ${isLight ? 'text-zinc-600' : 'text-zinc-400'}`}>
                 Accidentals
               </span>
-              <div className="mt-1 inline-flex w-full rounded-lg bg-zinc-900 p-0.5 ring-1 ring-zinc-800">
+              <div
+                className={`mt-1 inline-flex w-full rounded-lg p-0.5 ring-1 ${
+                  isLight ? 'bg-zinc-100 ring-zinc-300' : 'bg-zinc-900 ring-zinc-800'
+                }`}
+              >
                 {(['auto', 'sharps', 'flats'] as const).map((pref) => (
                   <button
                     key={pref}
                     type="button"
                     onClick={() => onAccidentalPrefChange(pref)}
-                    className={`flex-1 rounded-md py-1 text-xs font-semibold capitalize ${
-                      accidentalPref === pref ? 'bg-amber-500 text-zinc-950' : 'text-zinc-300'
+                    className={`min-h-[38px] flex-1 rounded-md py-1 text-xs font-semibold capitalize ${
+                      accidentalPref === pref
+                        ? 'bg-amber-500 text-zinc-950'
+                        : isLight
+                          ? 'text-zinc-700'
+                          : 'text-zinc-300'
                     }`}
                   >
                     {pref}
@@ -271,19 +304,21 @@ export function KeyTransposeBar({
               </div>
             </div>
 
-            {/* Nashville + Columns + Theme */}
+            {/* Nashville + Columns */}
             <div>
-              <span className="block text-[11px] font-semibold uppercase text-zinc-400">
+              <span className={`block text-[11px] font-semibold uppercase ${isLight ? 'text-zinc-600' : 'text-zinc-400'}`}>
                 Notation &amp; Layout
               </span>
               <div className="mt-1 flex gap-1.5">
                 <button
                   type="button"
                   onClick={onToggleNashville}
-                  className={`flex-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold ${
+                  className={`min-h-[40px] flex-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold ${
                     showNashville
                       ? 'bg-sky-500 text-zinc-950'
-                      : 'bg-zinc-900 text-zinc-200 ring-1 ring-zinc-800'
+                      : isLight
+                        ? 'bg-zinc-100 text-zinc-800 ring-1 ring-zinc-300'
+                        : 'bg-zinc-900 text-zinc-200 ring-1 ring-zinc-800'
                   }`}
                 >
                   NNS (1-4-5)
@@ -292,7 +327,11 @@ export function KeyTransposeBar({
                   type="button"
                   onClick={onToggleColumns}
                   aria-label="Toggle columns"
-                  className="inline-flex items-center gap-1 rounded-lg bg-zinc-900 px-2.5 py-1.5 text-xs font-semibold text-zinc-200 ring-1 ring-zinc-800"
+                  className={`inline-flex min-h-[40px] items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-semibold ring-1 ${
+                    isLight
+                      ? 'bg-zinc-100 text-zinc-800 ring-zinc-300'
+                      : 'bg-zinc-900 text-zinc-200 ring-zinc-800'
+                  }`}
                 >
                   <Columns2 className="h-3.5 w-3.5" />
                   {columns} Col
@@ -302,24 +341,28 @@ export function KeyTransposeBar({
 
             {/* Font Size + Theme */}
             <div>
-              <span className="block text-[11px] font-semibold uppercase text-zinc-400">
+              <span className={`block text-[11px] font-semibold uppercase ${isLight ? 'text-zinc-600' : 'text-zinc-400'}`}>
                 Font &amp; Stage Theme
               </span>
               <div className="mt-1 flex items-center gap-1.5">
                 <button
                   type="button"
                   onClick={() => onFontSizeChange(Math.max(14, fontSize - 2))}
-                  className="rounded-lg bg-zinc-900 px-2.5 py-1.5 text-xs font-bold ring-1 ring-zinc-800"
+                  className={`min-h-[40px] rounded-lg px-3 py-1.5 text-xs font-bold ring-1 ${
+                    isLight ? 'bg-zinc-100 text-zinc-800 ring-zinc-300' : 'bg-zinc-900 ring-zinc-800'
+                  }`}
                 >
                   A-
                 </button>
-                <span className="w-10 text-center font-mono text-xs text-zinc-300">
+                <span className={`w-10 text-center font-mono text-xs ${isLight ? 'text-zinc-700' : 'text-zinc-300'}`}>
                   {fontSize}px
                 </span>
                 <button
                   type="button"
                   onClick={() => onFontSizeChange(Math.min(32, fontSize + 2))}
-                  className="rounded-lg bg-zinc-900 px-2.5 py-1.5 text-xs font-bold ring-1 ring-zinc-800"
+                  className={`min-h-[40px] rounded-lg px-3 py-1.5 text-xs font-bold ring-1 ${
+                    isLight ? 'bg-zinc-100 text-zinc-800 ring-zinc-300' : 'bg-zinc-900 ring-zinc-800'
+                  }`}
                 >
                   A+
                 </button>
@@ -327,7 +370,9 @@ export function KeyTransposeBar({
                   type="button"
                   onClick={onToggleTheme}
                   aria-label="Toggle stage theme"
-                  className="ml-auto inline-flex items-center gap-1 rounded-lg bg-zinc-900 px-2.5 py-1.5 text-xs font-semibold ring-1 ring-zinc-800"
+                  className={`ml-auto inline-flex min-h-[40px] items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-semibold ring-1 ${
+                    isLight ? 'bg-zinc-100 text-zinc-800 ring-zinc-300' : 'bg-zinc-900 ring-zinc-800'
+                  }`}
                 >
                   {theme === 'dark' ? (
                     <>
@@ -336,7 +381,7 @@ export function KeyTransposeBar({
                     </>
                   ) : (
                     <>
-                      <Moon className="h-3.5 w-3.5 text-sky-400" />
+                      <Moon className="h-3.5 w-3.5 text-sky-600" />
                       Dark
                     </>
                   )}
