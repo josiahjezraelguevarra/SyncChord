@@ -1,0 +1,538 @@
+import {
+  db,
+  type LocalMembership,
+  type LocalRosterMember,
+  type LocalSetlist,
+  type LocalSong,
+  type LocalSongbank,
+  type MemberRole,
+  type SetlistItem,
+  type SyncChordDB,
+} from '../db/dexie';
+import { enqueueMutation } from '../db/syncQueue';
+import { getOrCreateDeviceId } from './deviceIdentity';
+import {
+  computeUpgradedRole,
+  generateSongbankCodes,
+  isValidRoomCodeFormat,
+  normalizeRoomCode,
+  permissionsForRole,
+  redactSongbankForRole,
+  type SongbankCodeBundle,
+} from './roomCodes';
+import { getRpcClient, type RpcClient } from './supabase';
+
+interface ServerSongbankRow {
+  id: string;
+  name: string;
+  md_master_code?: string | null;
+  collab_code?: string | null;
+  view_code: string;
+  realtime_topic: string;
+  is_public_repo?: boolean;
+  created_at: string;
+}
+
+interface ServerDeviceRow {
+  songbank_id: string;
+  member_id: string;
+  stage_name: string;
+  role: MemberRole;
+  can_add_songs: boolean;
+  can_edit_songs: boolean;
+  can_transpose_live: boolean;
+  last_seen: string;
+}
+
+interface ServerSongRow {
+  id: string;
+  songbank_id: string;
+  added_by_name: string;
+  title: string;
+  artist: string;
+  original_key: string;
+  tempo_bpm: number;
+  chordpro_content: string;
+  updated_at: string;
+}
+
+interface ServerSetlistItemRow {
+  position: number;
+  song_id: string;
+  override_key?: string | null;
+  notes?: string | null;
+}
+
+interface ServerSetlistRow {
+  id: string;
+  songbank_id: string;
+  name: string;
+  gig_date?: string | null;
+  updated_at: string;
+  items?: ServerSetlistItemRow[];
+}
+
+interface SnapshotPayload {
+  songbank: ServerSongbankRow;
+  myDevice: ServerDeviceRow;
+  roster: ServerDeviceRow[];
+  songs: ServerSongRow[];
+  setlists: ServerSetlistRow[];
+}
+
+function generateUuid(): string {
+  if (typeof globalThis.crypto !== 'undefined' && typeof globalThis.crypto.randomUUID === 'function') {
+    return globalThis.crypto.randomUUID();
+  }
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+    const r = Math.floor(Math.random() * 16);
+    const v = c === 'x' ? r : (r & 0x3) | 0x8;
+    return v.toString(16);
+  });
+}
+
+function mapServerSongbank(
+  row: ServerSongbankRow,
+  syncStatus: LocalSongbank['syncStatus'],
+): LocalSongbank {
+  return {
+    id: row.id,
+    name: row.name,
+    mdMasterCode: row.md_master_code ?? undefined,
+    collabCode: row.collab_code ?? undefined,
+    viewCode: row.view_code,
+    realtimeTopic: row.realtime_topic,
+    isPublicRepo: Boolean(row.is_public_repo),
+    createdAt: row.created_at,
+    syncStatus,
+  };
+}
+
+function mapServerMembership(row: ServerDeviceRow, deviceId: string): LocalMembership {
+  return {
+    songbankId: row.songbank_id,
+    memberId: row.member_id,
+    deviceId,
+    stageName: row.stage_name,
+    role: row.role,
+    canAddSongs: row.can_add_songs,
+    canEditSongs: row.can_edit_songs,
+    canTransposeLive: row.can_transpose_live,
+    lastSeen: row.last_seen,
+  };
+}
+
+function mapServerRosterMember(row: ServerDeviceRow): LocalRosterMember {
+  return {
+    id: `${row.songbank_id}:${row.member_id}`,
+    songbankId: row.songbank_id,
+    memberId: row.member_id,
+    stageName: row.stage_name,
+    role: row.role,
+    canAddSongs: row.can_add_songs,
+    canEditSongs: row.can_edit_songs,
+    canTransposeLive: row.can_transpose_live,
+    lastSeen: row.last_seen,
+  };
+}
+
+function mapServerSong(row: ServerSongRow): LocalSong {
+  return {
+    id: row.id,
+    songbankId: row.songbank_id,
+    addedByName: row.added_by_name,
+    title: row.title,
+    artist: row.artist ?? '',
+    originalKey: row.original_key || 'C',
+    tempoBpm: row.tempo_bpm || 120,
+    chordproContent: row.chordpro_content ?? '',
+    updatedAt: row.updated_at,
+    syncStatus: 'synced',
+  };
+}
+
+function mapServerSetlist(row: ServerSetlistRow): LocalSetlist {
+  const items: SetlistItem[] = (row.items ?? []).map((item) => ({
+    position: item.position,
+    songId: item.song_id,
+    overrideKey: item.override_key ?? undefined,
+    notes: item.notes ?? undefined,
+  }));
+
+  return {
+    id: row.id,
+    songbankId: row.songbank_id,
+    name: row.name,
+    gigDate: row.gig_date ?? undefined,
+    items,
+    updatedAt: row.updated_at,
+    syncStatus: 'synced',
+  };
+}
+
+function isBrowserOnline(override?: boolean): boolean {
+  if (typeof override === 'boolean') {
+    return override;
+  }
+  if (typeof navigator !== 'undefined' && typeof navigator.onLine === 'boolean') {
+    return navigator.onLine;
+  }
+  return true;
+}
+
+export interface CreateSongbankOptions {
+  name: string;
+  stageName: string;
+  codes?: SongbankCodeBundle;
+  database?: SyncChordDB;
+  client?: RpcClient | null;
+  deviceId?: string;
+  isOnline?: boolean;
+}
+
+export interface CreateSongbankResult {
+  songbank: LocalSongbank;
+  membership: LocalMembership;
+  synced: boolean;
+}
+
+/**
+ * Creates a Songbank locally first in Dexie (always works offline) and syncs to Supabase
+ * immediately if online & configured, or queues CREATE_SONGBANK for later flush.
+ */
+export async function createSongbankLocalFirst(
+  options: CreateSongbankOptions,
+): Promise<CreateSongbankResult> {
+  const cleanName = options.name.trim();
+  const cleanStageName = options.stageName.trim();
+  if (!cleanName) {
+    throw new Error('Songbank name is required.');
+  }
+  if (!cleanStageName) {
+    throw new Error('Please enter your Stage Name first.');
+  }
+
+  const database = options.database ?? db;
+  const client = options.client !== undefined ? options.client : getRpcClient();
+  const deviceId = options.deviceId ?? getOrCreateDeviceId();
+  const online = isBrowserOnline(options.isOnline);
+  const codes = options.codes ?? generateSongbankCodes();
+  const now = new Date().toISOString();
+
+  const bankId = generateUuid();
+  const realtimeTopic = generateUuid();
+  const localMemberId = generateUuid();
+
+  let localBank: LocalSongbank = {
+    id: bankId,
+    name: cleanName,
+    mdMasterCode: codes.mdMasterCode,
+    collabCode: codes.collabCode,
+    viewCode: codes.viewCode,
+    realtimeTopic,
+    isPublicRepo: false,
+    createdAt: now,
+    syncStatus: 'pending_create',
+  };
+
+  let localMembership: LocalMembership = {
+    songbankId: bankId,
+    memberId: localMemberId,
+    deviceId,
+    stageName: cleanStageName,
+    role: 'md',
+    canAddSongs: true,
+    canEditSongs: true,
+    canTransposeLive: true,
+    lastSeen: now,
+  };
+
+  await database.transaction(
+    'rw',
+    [database.songbanks, database.memberships, database.rosterCache],
+    async () => {
+      await database.songbanks.put(localBank);
+      await database.memberships.put(localMembership);
+      await database.rosterCache.put({
+        id: `${bankId}:${localMemberId}`,
+        songbankId: bankId,
+        memberId: localMemberId,
+        stageName: cleanStageName,
+        role: 'md',
+        canAddSongs: true,
+        canEditSongs: true,
+        canTransposeLive: true,
+        lastSeen: now,
+      });
+    },
+  );
+
+  if (online && client) {
+    try {
+      const { data, error } = await client.rpc('create_songbank', {
+        p_id: bankId,
+        p_name: cleanName,
+        p_md_code: codes.mdMasterCode,
+        p_collab_code: codes.collabCode,
+        p_view_code: codes.viewCode,
+        p_device_id: deviceId,
+        p_stage_name: cleanStageName,
+        p_realtime_topic: realtimeTopic,
+      });
+
+      if (!error && data && typeof data === 'object') {
+        const result = data as { songbank: ServerSongbankRow; device: ServerDeviceRow };
+        localBank = mapServerSongbank(result.songbank, 'synced');
+        localMembership = mapServerMembership(result.device, deviceId);
+
+        await database.transaction(
+          'rw',
+          [database.songbanks, database.memberships, database.rosterCache],
+          async () => {
+            await database.songbanks.put(localBank);
+            await database.memberships.put(localMembership);
+            await database.rosterCache.where('songbankId').equals(bankId).delete();
+            await database.rosterCache.put(mapServerRosterMember(result.device));
+          },
+        );
+
+        return { songbank: localBank, membership: localMembership, synced: true };
+      }
+    } catch {
+      // Fall through to queue CREATE_SONGBANK for offline/transient failures
+    }
+  }
+
+  await enqueueMutation(database, {
+    entityType: 'songbank',
+    entityId: bankId,
+    songbankId: bankId,
+    operation: 'CREATE_SONGBANK',
+    payload: {
+      name: cleanName,
+      mdMasterCode: codes.mdMasterCode,
+      collabCode: codes.collabCode,
+      viewCode: codes.viewCode,
+      stageName: cleanStageName,
+      realtimeTopic,
+    },
+  });
+
+  return { songbank: localBank, membership: localMembership, synced: false };
+}
+
+export interface JoinSongbankOptions {
+  code: string;
+  stageName: string;
+  database?: SyncChordDB;
+  client?: RpcClient | null;
+  deviceId?: string;
+  isOnline?: boolean;
+}
+
+export interface JoinSongbankResult {
+  songbank: LocalSongbank;
+  membership: LocalMembership;
+  source: 'cloud' | 'local-cache';
+}
+
+async function applySnapshotToDexie(
+  database: SyncChordDB,
+  snapshot: SnapshotPayload,
+  deviceId: string,
+): Promise<{ songbank: LocalSongbank; membership: LocalMembership }> {
+  const bank = mapServerSongbank(snapshot.songbank, 'synced');
+  const membership = mapServerMembership(snapshot.myDevice, deviceId);
+  const roster = snapshot.roster.map(mapServerRosterMember);
+  const serverSongs = snapshot.songs.map(mapServerSong);
+  const serverSetlists = snapshot.setlists.map(mapServerSetlist);
+
+  await database.transaction(
+    'rw',
+    [database.songbanks, database.memberships, database.rosterCache, database.songs, database.setlists],
+    async () => {
+      await database.songbanks.put(bank);
+      await database.memberships.put(membership);
+
+      await database.rosterCache.where('songbankId').equals(bank.id).delete();
+      if (roster.length > 0) {
+        await database.rosterCache.bulkPut(roster);
+      }
+
+      const existingSongs = await database.songs.where('songbankId').equals(bank.id).toArray();
+      const pendingSongIds = new Set(
+        existingSongs.filter((s) => s.syncStatus === 'pending').map((s) => s.id),
+      );
+      const songsToWrite = serverSongs.filter((s) => !pendingSongIds.has(s.id));
+      if (songsToWrite.length > 0) {
+        await database.songs.bulkPut(songsToWrite);
+      }
+
+      const existingSetlists = await database.setlists.where('songbankId').equals(bank.id).toArray();
+      const pendingSetlistIds = new Set(
+        existingSetlists.filter((s) => s.syncStatus === 'pending').map((s) => s.id),
+      );
+      const setlistsToWrite = serverSetlists.filter((s) => !pendingSetlistIds.has(s.id));
+      if (setlistsToWrite.length > 0) {
+        await database.setlists.bulkPut(setlistsToWrite);
+      }
+    },
+  );
+
+  return { songbank: bank, membership };
+}
+
+/**
+ * Joins a Songbank using a room code (MD-XXXX, EDIT-XXXX, or JAM-XXXX).
+ * Online: calls join_songbank + get_songbank_snapshot and caches everything into Dexie.
+ * Offline/local-only: matches locally cached Songbanks and applies monotonic role upgrades.
+ */
+export async function joinSongbankByCode(
+  options: JoinSongbankOptions,
+): Promise<JoinSongbankResult> {
+  const cleanCode = normalizeRoomCode(options.code);
+  const cleanStageName = options.stageName.trim();
+
+  if (!cleanStageName) {
+    throw new Error('Please enter your Stage Name first.');
+  }
+  if (!isValidRoomCodeFormat(cleanCode)) {
+    throw new Error('Enter a valid room code (e.g. MD-8492, EDIT-3910, or JAM-1044).');
+  }
+
+  const database = options.database ?? db;
+  const client = options.client !== undefined ? options.client : getRpcClient();
+  const deviceId = options.deviceId ?? getOrCreateDeviceId();
+  const online = isBrowserOnline(options.isOnline);
+
+  if (online && client) {
+    const { data: joinData, error: joinError } = await client.rpc('join_songbank', {
+      p_code: cleanCode,
+      p_device_id: deviceId,
+      p_stage_name: cleanStageName,
+    });
+
+    if (joinError) {
+      throw new Error(joinError.message || 'Unable to join Songbank.');
+    }
+
+    const joined = joinData as { songbank: ServerSongbankRow; device: ServerDeviceRow };
+    const { data: snapshotData, error: snapshotError } = await client.rpc(
+      'get_songbank_snapshot',
+      {
+        p_songbank_id: joined.songbank.id,
+        p_device_id: deviceId,
+      },
+    );
+
+    if (!snapshotError && snapshotData && typeof snapshotData === 'object') {
+      const hydrated = await applySnapshotToDexie(
+        database,
+        snapshotData as SnapshotPayload,
+        deviceId,
+      );
+      return {
+        songbank: hydrated.songbank,
+        membership: hydrated.membership,
+        source: 'cloud',
+      };
+    }
+
+    const bank = mapServerSongbank(joined.songbank, 'synced');
+    const membership = mapServerMembership(joined.device, deviceId);
+    await database.songbanks.put(bank);
+    await database.memberships.put(membership);
+    return { songbank: bank, membership, source: 'cloud' };
+  }
+
+  const cachedBanks = await database.songbanks.toArray();
+  const matched = cachedBanks.find(
+    (b) =>
+      normalizeRoomCode(b.mdMasterCode ?? '') === cleanCode ||
+      normalizeRoomCode(b.collabCode ?? '') === cleanCode ||
+      normalizeRoomCode(b.viewCode) === cleanCode,
+  );
+
+  if (!matched) {
+    throw new Error(
+      online
+        ? 'Cloud sync is not configured yet and this code is not in your local cache.'
+        : 'Offline: this Songbank is not cached yet. Connect to the internet once or pair via Stage Hotspot QR.',
+    );
+  }
+
+  const incomingRole: MemberRole =
+    normalizeRoomCode(matched.mdMasterCode ?? '') === cleanCode
+      ? 'md'
+      : normalizeRoomCode(matched.collabCode ?? '') === cleanCode
+        ? 'collaborator'
+        : 'viewer';
+
+  const existingMembership = await database.memberships.get(matched.id);
+  const nextRole = existingMembership
+    ? computeUpgradedRole(existingMembership.role, incomingRole)
+    : incomingRole;
+  const rolePerms = permissionsForRole(nextRole);
+  const now = new Date().toISOString();
+
+  const updatedMembership: LocalMembership = {
+    songbankId: matched.id,
+    memberId: existingMembership?.memberId ?? generateUuid(),
+    deviceId,
+    stageName: cleanStageName,
+    role: nextRole,
+    canAddSongs:
+      nextRole === 'md'
+        ? true
+        : existingMembership && existingMembership.role === nextRole
+          ? existingMembership.canAddSongs
+          : rolePerms.canAddSongs,
+    canEditSongs:
+      nextRole === 'md'
+        ? true
+        : existingMembership && existingMembership.role === nextRole
+          ? existingMembership.canEditSongs
+          : rolePerms.canEditSongs,
+    canTransposeLive:
+      nextRole === 'md'
+        ? true
+        : existingMembership && existingMembership.role === nextRole
+          ? existingMembership.canTransposeLive
+          : rolePerms.canTransposeLive,
+    lastSeen: now,
+  };
+
+  await database.memberships.put(updatedMembership);
+  return {
+    songbank: redactSongbankForRole(matched, nextRole),
+    membership: updatedMembership,
+    source: 'local-cache',
+  };
+}
+
+/**
+ * Pulls the latest membership-verified snapshot for a cached Songbank from Supabase into Dexie.
+ */
+export async function refreshSongbankSnapshot(
+  songbankId: string,
+  options: { database?: SyncChordDB; client?: RpcClient | null; deviceId?: string } = {},
+): Promise<{ songbank: LocalSongbank; membership: LocalMembership } | null> {
+  const database = options.database ?? db;
+  const client = options.client !== undefined ? options.client : getRpcClient();
+  const deviceId = options.deviceId ?? getOrCreateDeviceId();
+
+  if (!client || !isBrowserOnline()) {
+    return null;
+  }
+
+  const { data, error } = await client.rpc('get_songbank_snapshot', {
+    p_songbank_id: songbankId,
+    p_device_id: deviceId,
+  });
+
+  if (error || !data || typeof data !== 'object') {
+    return null;
+  }
+
+  return applySnapshotToDexie(database, data as SnapshotPayload, deviceId);
+}

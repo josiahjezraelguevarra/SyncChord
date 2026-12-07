@@ -18,11 +18,11 @@ This document tracks implementation progress across all 6 vertical-slice sprints
 ## Sprint 2 — Hardened Supabase Backend, Offline Sync Queue & Zero-Login Home Entry
 **Goal:** Production-hardened SQL migration, graceful local-only fallback when `.env` is unset, FIFO offline mutation queue, and full Create/Join/Offline-Cache flow on `HomePage`.
 
-- [ ] **SC-201:** Hardened SQL schema & RPCs (`supabase/migrations/001_initial_schema.sql` — 5 tables, zero public `SELECT` RLS, 9 `SECURITY DEFINER` RPCs)
-- [ ] **SC-202:** Typed Supabase client, RPC wrappers & unambiguous room code generator (`src/lib/supabase.ts`, `src/lib/roomCodes.ts`, `src/lib/api.ts`)
-- [ ] **SC-203:** Background FIFO mutation queue (`src/db/syncQueue.ts`, `src/db/__tests__/syncQueue.test.ts`)
-- [ ] **SC-204:** Zero-login Home Page (`src/pages/HomePage.tsx`, `src/components/home/CreateSongbankModal.tsx`)
-- [ ] **SC-205:** Sprint 2 Vitest coverage (`src/lib/__tests__/roomCodes.test.ts`, `src/db/__tests__/syncQueue.test.ts`)
+- [x] **SC-201:** Hardened SQL schema & RPCs (`supabase/migrations/001_initial_schema.sql` — 5 tables, zero public `SELECT` RLS, 9 `SECURITY DEFINER` RPCs)
+- [x] **SC-202:** Typed Supabase client, RPC wrappers & unambiguous room code generator (`src/lib/supabase.ts`, `src/lib/roomCodes.ts`, `src/lib/api.ts`)
+- [x] **SC-203:** Background FIFO mutation queue (`src/db/syncQueue.ts`, `src/db/__tests__/syncQueue.test.ts`)
+- [x] **SC-204:** Zero-login Home Page (`src/pages/HomePage.tsx`, `src/components/home/CreateSongbankModal.tsx`)
+- [x] **SC-205:** Sprint 2 Vitest coverage (`src/lib/__tests__/roomCodes.test.ts`, `src/db/__tests__/syncQueue.test.ts`)
 
 ---
 
