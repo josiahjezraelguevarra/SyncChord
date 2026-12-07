@@ -255,4 +255,163 @@ describe('chordEngine', () => {
     const transposedText = transposeChordProText('Intro:\nG - D - Bm - D/F# (2x)', 'D', 'E');
     expect(transposedText).toContain('[A] - [E] - [C#m] - [E/G#] (2x)');
   });
+
+  it('handles bulleted titles, key ranges, Riffs, 😎 typos, sustain bars, cues, and medley headers from all GC samples', () => {
+    // 1. The Joy / Joy To The World (bullet title, C-D key range, Overture, Turn Around, medley divider, sustain dashes)
+    const theJoy = [
+      '• The Joy / Joy To The World (Unspeakable Joy)',
+      'The Belonging Co / Chris Tomlin ',
+      '[C-D, 132 bpm, 4/4]',
+      '',
+      'Overture 1:',
+      'C - Bb - F/A',
+      'Overture 2',
+      'C - Dm - C/E - F - G',
+      '[Intro] (1x)',
+      'Turn Around:',
+      'C - Csus/D - C/F (2x)',
+      'Bridge 1: (4x)',
+      'C/G - G',
+      'F2 ----',
+      'Vamp (Oh Oh Oh):',
+      'C - Csus/D - C/F (2x)',
+      '- Joy To The World ~',
+      'Verse 3:',
+      'D - G - A - Bm',
+      'Outro:',
+      'D --------',
+    ].join('\n');
+
+    expect(extractSongMetadataFromText(theJoy)).toEqual({
+      title: 'The Joy / Joy To The World (Unspeakable Joy)',
+      artist: 'The Belonging Co / Chris Tomlin',
+      key: 'C',
+      tempoBpm: 132,
+      timeSignature: '4/4',
+    });
+
+    const joySections = parseChordProToSections(theJoy, { fromKey: 'C', toKey: 'C' });
+    expect(joySections.map((s) => s.label)).toEqual([
+      'Overture 1',
+      'Overture 2',
+      'Intro (1x)',
+      'Turn Around',
+      'Bridge 1 (4x)',
+      'Vamp (Oh Oh Oh)',
+      'Joy To The World',
+      'Verse 3',
+      'Outro',
+    ]);
+    for (const sec of joySections) {
+      for (const line of sec.lines) {
+        expect(line.isChordOnly).toBe(true);
+      }
+    }
+
+    // 2. Hark! The Herald Angels Sing (Riff:, 😎 emoji -> B/B|, D/F#l typo -> D/F#|, F#sus4#5/G#)
+    const hark = [
+      '• Hark! The Herald Angels Sing',
+      '   Charity Gayle',
+      '   [E, 120 bpm, 4/4]',
+      '',
+      'Intro 1:',
+      'Riff: |B - C# - E|',
+      '|E - F#m - E/G# - A - 😎',
+      'Verse 1:',
+      'F#sus4#5/G# - Gdim7 - |F#m - Fm|',
+      '|E/G# - A - 😎 - B (Break)',
+      'D - |Riff: E - F# - G# - B - C# - E|',
+      '[Chorus] (2x)',
+      'Outro:',
+      'E - |E/G# - D/F#l - |D - A/C#|',
+    ].join('\n');
+
+    const harkTransposed = parseChordProToSections(hark, { fromKey: 'E', toKey: 'F' });
+    // First riff transposed E -> F: B->C, C#->D, E->F
+    expect(harkTransposed[0].lines[0].isChordOnly).toBe(true);
+    expect(harkTransposed[0].lines[0].progressionTokens).toEqual([
+      { kind: 'cue', text: 'Riff:' },
+      { kind: 'bar', text: '|' },
+      { kind: 'chord', text: 'C' },
+      { kind: 'separator', text: '-' },
+      { kind: 'chord', text: 'D' },
+      { kind: 'separator', text: '-' },
+      { kind: 'chord', text: 'F' },
+      { kind: 'bar', text: '|' },
+    ]);
+    // Messenger 😎 restored to B| and transposed E -> F to C!
+    expect(
+      harkTransposed[0].lines[1].progressionTokens
+        ?.filter((t) => t.kind === 'chord')
+        .map((t) => t.text),
+    ).toEqual(['F', 'Gm', 'F/A', 'Bb', 'C']);
+
+    // 3. King Forevermore, Glorious Jesus, Kataas Taasan, Awit ng Papuri & Hymn (144bpm, trailing key, OT, pads/kick bars, drum roll |break|, [Bridge]2x, |B/D#-C#m---| 2x)
+    expect(extractSongMetadataFromText('• Glorious Jesus\nVictory Alabang\n[B, 142bpm, 6/8] B')).toEqual({
+      title: 'Glorious Jesus',
+      artist: 'Victory Alabang',
+      key: 'B',
+      tempoBpm: 142,
+      timeSignature: '6/8',
+    });
+
+    const king = [
+      '• King Forevermore',
+      'Mid-Cities Worship',
+      '[B, 144bpm, 4/4]',
+      '',
+      'OT',
+      'Part 1:',
+      'pads 2 bars',
+      'kick 4 bars',
+      '….(Endless Praise)….',
+      'Instrumental: 2x',
+      '|G#m F#/A#  B |',
+      'Verse 2: (half time)',
+      'G#m —- F#',
+      '(drum roll) |break|',
+      'Chorus down: 2x',
+      'B/D# - E - F# - G#m',
+      '[Chorus ALL IN]',
+      '[Bridge]2x',
+      '|E/G#-A-B| |B/D#-C#m---| 2x',
+    ].join('\n');
+
+    const kingSections = parseChordProToSections(king, { fromKey: 'B', toKey: 'B' });
+    expect(kingSections.map((s) => s.label)).toEqual([
+      'OT',
+      'Part 1',
+      'Endless Praise',
+      'Instrumental (2x)',
+      'Verse 2 (half time)',
+      'Chorus down (2x)',
+      'Chorus ALL IN',
+      'Bridge (2x)',
+    ]);
+    // pads 2 bars, kick 4 bars, and (drum roll) |break| are chord-only band cues
+    expect(kingSections[1].lines[0].isChordOnly).toBe(true);
+    expect(kingSections[1].lines[0].progressionTokens).toEqual([
+      { kind: 'cue', text: 'pads 2 bars' },
+    ]);
+    expect(kingSections[4].lines[1].isChordOnly).toBe(true);
+    expect(kingSections[4].lines[1].progressionTokens).toEqual([
+      { kind: 'cue', text: '(drum roll)' },
+      { kind: 'cue', text: '|break|' },
+    ]);
+    // Compact |E/G#-A-B| |B/D#-C#m---| 2x parses every chord accurately
+    expect(
+      kingSections[7].lines[0].progressionTokens
+        ?.filter((t) => t.kind === 'chord')
+        .map((t) => t.text),
+    ).toEqual(['E/G#', 'A', 'B', 'B/D#', 'C#m']);
+
+    // Hymn with bulleted title and no metadata line
+    const hymn = '• Praise God From Whom All Blessings Flow Hymn\n\nIntro:\nD';
+    expect(extractSongMetadataFromText(hymn)).toEqual({
+      title: 'Praise God From Whom All Blessings Flow Hymn',
+    });
+    expect(autoConvertToChordPro(hymn)).toContain(
+      '{title: Praise God From Whom All Blessings Flow Hymn}',
+    );
+  });
 });
