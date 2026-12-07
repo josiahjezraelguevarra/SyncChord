@@ -31,9 +31,8 @@ export function CookieConsentBanner() {
               No tracking or ad cookies — essential stage storage only.
             </p>
             <p className="mt-0.5 text-xs text-zinc-400">
-              SyncChord stores your Stage Name, device ID, preferences, and offline Songbanks in
-              browser <code className="font-mono text-zinc-300">localStorage</code> and{' '}
-              <code className="font-mono text-zinc-300">IndexedDB</code> so charts work offline.
+              SyncChord saves your Stage Name, display preferences, and Songbanks directly on your
+              device so your charts keep working even without internet.
             </p>
           </div>
         </div>

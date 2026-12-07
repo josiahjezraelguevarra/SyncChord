@@ -45,7 +45,7 @@ export function InteractiveHeroPreview() {
 
         <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-2.5 py-1 text-[11px] font-semibold text-emerald-300 ring-1 ring-emerald-500/30">
           <Radio className="h-3 w-3" />
-          Bridge Active (4)
+          4 Bandmates Synced
         </span>
       </div>
 

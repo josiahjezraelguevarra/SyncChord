@@ -27,19 +27,19 @@ const HOW_TO_STEPS = [
   {
     step: '02',
     title: 'Paste Chords or Tap-to-Drop',
-    desc: 'Paste standard chords-over-lyrics and auto-convert to ChordPro in one click, or tap words to drop chords. Organize gigs into ordered Setlists with key overrides.',
+    desc: 'Paste standard chords-over-lyrics and format them into a clean interactive chart in one click, or tap any word to drop chords. Organize gigs into ordered Setlists with custom keys.',
     icon: FileText,
   },
   {
     step: '03',
     title: 'Sync Online or Over Phone Hotspot',
-    desc: 'Connected online? Changes sync via Supabase Realtime. Zero venue Wi-Fi? Pair phones over a standard mobile hotspot using QR WebRTC—missing songs transfer peer-to-peer too.',
+    desc: 'Connected to the internet? Changes sync automatically. No venue Wi-Fi? Connect phones over a standard mobile hotspot by scanning two quick QR codes—missing songs transfer directly too.',
     icon: QrCode,
   },
   {
     step: '04',
     title: 'Play Live with Personal Overrides',
-    desc: 'When your MD steps the key or jumps to Chorus, every screen follows. Need Capo 2, Nashville numbers, or a locked screen? Toggle Local Override just for yourself.',
+    desc: 'When your MD steps the key or jumps to the Chorus, every screen follows. Need Capo 2, Nashville numbers, or a locked screen? Toggle Local Override just for yourself.',
     icon: SlidersHorizontal,
   },
 ] as const;
@@ -51,7 +51,7 @@ const ROLE_TIERS = [
     tone: 'border-amber-500/40 bg-amber-500/10 text-amber-200',
     badge: 'bg-amber-500 text-zinc-950',
     summary:
-      'Creates the Songbank, manages the device roster, toggles member permissions, leads live song/section jumps, and controls band-wide transpositions.',
+      'Creates the Songbank, manages the band roster, adjusts member permissions, leads live song and section jumps, and controls band-wide transpositions.',
   },
   {
     code: 'EDIT-XXXX',
@@ -74,19 +74,19 @@ const ROLE_TIERS = [
 const FAQ_ITEMS = [
   {
     q: 'Do my bandmates need to create an account or download an app?',
-    a: 'No. SyncChord is a zero-login Progressive Web App. Every musician opens the link, enters their stage name once, and joins with a room code or stage QR.',
+    a: 'No. SyncChord runs right in your browser and can be added to your home screen if you like. Every musician opens the link, enters their stage name once, and joins with a room code or stage QR.',
   },
   {
     q: 'How does offline sync work without a Wi-Fi router?',
-    a: 'Turn on a standard mobile Wi-Fi hotspot on any phone (cellular data can be on or off). Pair devices by scanning two quick QR codes—or pasting an SC1 token—to open direct peer-to-peer WebRTC DataChannels.',
+    a: 'Turn on a standard mobile Wi-Fi hotspot on any phone (cellular data can be on or off). Pair devices by scanning two quick QR codes—or pasting a short pairing code—to connect phones and tablets directly on stage.',
   },
   {
-    q: 'What if the Music Director is offline, but a vocalist is remote/online?',
-    a: 'Any device on stage that has both internet access and a local WebRTC connection automatically acts as a Relay Bridge, forwarding deduplicated packets between the hotspot mesh and cloud room without loops.',
+    q: 'What if the Music Director is offline, but a vocalist is remote or online?',
+    a: 'Any single device on stage that has both internet access and a local hotspot pairing automatically bridges the two groups—keeping offline stage players and online members in sync without duplicates.',
   },
   {
     q: 'Will changing my Capo or Nashville Numbers affect the rest of the band?',
-    a: 'Never. Your Local Override settings (Capo 0–11, Nashville Numbers, Lock My View, Accidental spelling, Font Size, Columns, and Dark/Sunlight theme) stay strictly on your own device.',
+    a: 'Never. Your Local Override settings (Capo 0–11, Nashville Numbers, Lock My View, Sharp/Flat spelling, Font Size, Columns, and Dark/Sunlight theme) stay strictly on your own device.',
   },
 ] as const;
 
@@ -98,7 +98,7 @@ export function LandingPage() {
       .count()
       .then((count) => setCachedBankCount(count))
       .catch(() => {
-        // Ignore IndexedDB unavailability in restricted environments
+        // Ignore storage unavailability in restricted environments
       });
   }, []);
 
@@ -110,7 +110,7 @@ export function LandingPage() {
           <div className="space-y-6 lg:col-span-6">
             <div className="inline-flex items-center gap-2 rounded-full border border-amber-500/30 bg-amber-500/10 px-3.5 py-1 text-xs font-semibold text-amber-300">
               <Sparkles className="h-3.5 w-3.5" />
-              Zero Login &middot; Zero Router &middot; Free Offline PWA
+              No Login &middot; No Router &middot; Free &amp; Works Offline
             </div>
 
             <h1 className="text-3xl font-extrabold tracking-tight text-zinc-50 sm:text-5xl sm:leading-[1.1]">
@@ -118,8 +118,8 @@ export function LandingPage() {
             </h1>
 
             <p className="max-w-xl text-base leading-relaxed text-zinc-300 sm:text-lg">
-              SyncChord lets Music Directors and musicians share ChordPro charts, gig setlists,
-              live key transpositions, and section jumps across phones and tablets—online via cloud
+              SyncChord lets Music Directors and musicians share chord &amp; lyric charts, gig
+              setlists, live key transpositions, and section jumps across phones and tablets—online
               or completely offline over a phone hotspot.
             </p>
 
@@ -172,8 +172,8 @@ export function LandingPage() {
             </h2>
             <p className="text-sm leading-relaxed text-zinc-400 sm:text-base">
               Most chord apps trap teams behind paid per-seat accounts or fail the moment church or
-              venue internet cuts out. SyncChord stores your charts locally first in IndexedDB and
-              bridges cloud rooms with direct peer-to-peer WebRTC.
+              venue internet cuts out. SyncChord saves your charts right on your device first and
+              keeps everyone connected online or directly over a local phone hotspot.
             </p>
           </div>
 
@@ -182,10 +182,12 @@ export function LandingPage() {
               <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-500/15 text-amber-400">
                 <WifiOff className="h-5 w-5" />
               </div>
-              <h3 className="mt-4 text-lg font-bold text-zinc-50">Offline-First &amp; P2P</h3>
+              <h3 className="mt-4 text-lg font-bold text-zinc-50">
+                Works Offline &amp; Device-to-Device
+              </h3>
               <p className="mt-2 text-sm leading-relaxed text-zinc-400">
-                Installed via Workbox and Dexie.js, SyncChord opens instantly with zero signal and
-                even transfers missing songs directly over WebRTC DataChannels.
+                Once opened or added to your home screen, SyncChord boots immediately with zero
+                signal and shares missing songs directly between devices on stage.
               </p>
             </article>
 
@@ -193,10 +195,12 @@ export function LandingPage() {
               <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-400">
                 <Radio className="h-5 w-5" />
               </div>
-              <h3 className="mt-4 text-lg font-bold text-zinc-50">Automatic Relay Bridge</h3>
+              <h3 className="mt-4 text-lg font-bold text-zinc-50">
+                Seamless Online &amp; Offline Bridging
+              </h3>
               <p className="mt-2 text-sm leading-relaxed text-zinc-400">
-                Any single device connected to both a local hotspot peer and the internet becomes a
-                loop-free Bridge Node—keeping offline stage members and online members in sync.
+                If one bandmate has internet while others are offline on a hotspot, that device
+                automatically bridges updates so the whole team stays together.
               </p>
             </article>
 
@@ -206,8 +210,8 @@ export function LandingPage() {
               </div>
               <h3 className="mt-4 text-lg font-bold text-zinc-50">Musician-Grade Stage Tools</h3>
               <p className="mt-2 text-sm leading-relaxed text-zinc-400">
-                Includes Chords-Over-Lyrics paste auto-import, Tap-to-Drop chord placement, key-aware
-                sharps/flats, Capo math, Nashville Numbers, Wake Lock, and auto-scroll.
+                Includes one-click text-to-chart formatting, Tap-to-Drop chord placement, smart
+                sharps/flats, Capo math, Nashville Numbers, keep-screen-awake, and auto-scroll.
               </p>
             </article>
           </div>
@@ -251,7 +255,7 @@ export function LandingPage() {
 
           {/* 3-Tier Access Codes */}
           <div className="space-y-4">
-            <h3 className="text-lg font-bold text-zinc-50">Three Zero-Login Access Tiers</h3>
+            <h3 className="text-lg font-bold text-zinc-50">Three No-Login Access Tiers</h3>
             <div className="grid gap-4 md:grid-cols-3">
               {ROLE_TIERS.map((tier) => (
                 <div key={tier.code} className={`rounded-2xl border p-5 ${tier.tone}`}>
@@ -304,8 +308,8 @@ export function LandingPage() {
                 Your charts stay yours—with zero tracking cookies.
               </h2>
               <p className="text-sm text-zinc-400">
-                Read exactly how local IndexedDB caching, optional cloud rooms, and peer-to-peer
-                stage links handle your data.
+                Read clearly how offline device storage, optional cloud rooms, and direct
+                device-to-device stage links handle your data.
               </p>
             </div>
 

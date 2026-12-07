@@ -3,10 +3,15 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
+import { CookieConsentBanner } from '../../components/public/CookieConsentBanner';
+import { resetStorageConsent } from '../../lib/storageConsent';
 import { CookiesPolicyPage } from '../CookiesPolicyPage';
 import { LandingPage } from '../LandingPage';
 import { PrivacyPolicyPage } from '../PrivacyPolicyPage';
 import { TermsPage } from '../TermsPage';
+
+const JARGON_PATTERN =
+  /\b(Dexie|Workbox|Supabase|WebRTC|IndexedDB|localStorage|SECURITY DEFINER|RTCPeerConnection|ChordPro|PWA|DataChannel|Progressive Web App|Bridge Node|SC1)\b/i;
 
 describe('Public Landing & Legal Pages', () => {
   it('renders LandingPage with Hero, About, How to Use, and interactive chord preview', async () => {
@@ -40,7 +45,7 @@ describe('Public Landing & Legal Pages', () => {
     expect(screen.getByText('5/7')).toBeInTheDocument();
   });
 
-  it('renders PrivacyPolicyPage, TermsPage, and CookiesPolicyPage with expected legal sections', () => {
+  it('renders PrivacyPolicyPage, TermsPage, and CookiesPolicyPage with plain-language legal sections', () => {
     const { unmount: u1 } = render(
       <MemoryRouter>
         <PrivacyPolicyPage />
@@ -67,10 +72,28 @@ describe('Public Landing & Legal Pages', () => {
     expect(
       screen.getByRole('heading', { name: 'Cookies & Local Storage Policy' }),
     ).toBeInTheDocument();
-    expect(screen.getByText('syncchord:device_id')).toBeInTheDocument();
-    expect(screen.getByText('SyncChordDB')).toBeInTheDocument();
+    expect(screen.getByText('Anonymous Device Identifier')).toBeInTheDocument();
+    expect(screen.getByText('Offline Songbank Library')).toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: /Clear All Local Device Data/i }),
     ).toBeInTheDocument();
+  });
+
+  it('contains zero technical jargon or build/stack mentions on public-facing pages and banner', () => {
+    resetStorageConsent();
+    const pages = [
+      <LandingPage key="landing" />,
+      <PrivacyPolicyPage key="privacy" />,
+      <TermsPage key="terms" />,
+      <CookiesPolicyPage key="cookies" />,
+      <CookieConsentBanner key="banner" />,
+    ];
+
+    for (const element of pages) {
+      const { container, unmount } = render(<MemoryRouter>{element}</MemoryRouter>);
+      const text = container.textContent ?? '';
+      expect(text).not.toMatch(JARGON_PATTERN);
+      unmount();
+    }
   });
 });

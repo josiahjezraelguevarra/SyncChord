@@ -24,9 +24,9 @@ export function TermsPage() {
         <section className="space-y-2.5">
           <h2 className="text-xl font-bold text-zinc-50">1. Service Scope</h2>
           <p className="text-sm leading-relaxed text-zinc-300">
-            SyncChord is provided as a zero-login Progressive Web App for organizing chord charts,
-            setlists, and real-time stage synchronization. SyncChord operates offline locally on your
-            device and optionally synchronizes via cloud infrastructure or peer-to-peer WebRTC links.
+            SyncChord is provided as a no-login web application for organizing chord charts,
+            setlists, and live stage synchronization. SyncChord works locally on your device when
+            offline and optionally syncs via shared cloud rooms or direct device-to-device links.
           </p>
         </section>
 
@@ -35,18 +35,18 @@ export function TermsPage() {
             2. User Content &amp; Music Copyright Responsibility
           </h2>
           <p className="text-sm leading-relaxed text-zinc-300">
-            You retain full responsibility for all lyrics, ChordPro files, annotations, and setlists
-            you enter or distribute inside a Songbank. By storing or sharing copyrighted worship or
-            commercial songs, you represent that your band, church, or organization holds the
-            necessary licenses or permissions (such as CCLI, OneLicense, or publisher authorization)
-            to reproduce and display those charts for rehearsal and performance.
+            You retain full responsibility for all lyrics, chord charts, annotations, and setlists
+            you enter or share inside a Songbank. By storing or sharing copyrighted worship or
+            commercial songs, you confirm that your band, church, or organization holds the necessary
+            licenses or permissions (such as CCLI, OneLicense, or publisher authorization) to
+            reproduce and display those charts for rehearsal and performance.
           </p>
         </section>
 
         <section className="space-y-2.5">
           <h2 className="text-xl font-bold text-zinc-50">3. Room Code Custody &amp; Band Roles</h2>
           <p className="text-sm leading-relaxed text-zinc-300">
-            Because SyncChord uses code-based entry without accounts, anyone holding a room&apos;s{' '}
+            Because SyncChord uses room codes without accounts, anyone holding a room&apos;s{' '}
             <code className="font-mono text-amber-300">MD-XXXX</code> or{' '}
             <code className="font-mono text-sky-300">EDIT-XXXX</code> code can exercise the
             corresponding permissions. Keep Music Director Master codes restricted to trusted
@@ -58,9 +58,9 @@ export function TermsPage() {
         <section className="space-y-2.5">
           <h2 className="text-xl font-bold text-zinc-50">4. Acceptable Use</h2>
           <p className="text-sm leading-relaxed text-zinc-300">
-            You agree not to abuse cloud endpoints, attempt unauthorized access to other teams&apos;
-            Songbanks, overload Realtime channels with automated traffic, or upload unlawful or
-            malicious content.
+            You agree not to misuse SyncChord services, attempt unauthorized access to other
+            teams&apos; Songbanks, disrupt shared rooms with automated traffic, or upload unlawful
+            or malicious content.
           </p>
         </section>
 
@@ -71,9 +71,9 @@ export function TermsPage() {
           <p className="text-sm leading-relaxed text-zinc-300">
             SyncChord is provided &ldquo;as is&rdquo; and &ldquo;as available&rdquo; without
             warranties of uninterrupted uptime or fitness for a particular purpose. While SyncChord is
-            engineered for resilient offline caching, clearing browser site data or losing a device
-            before cloud sync completes may erase local-only changes. Keep backups of critical
-            charts before major live events.
+            built for reliable offline caching, clearing your browser data or losing a device before
+            changes finish syncing may erase unsaved local edits. Keep backups of critical charts
+            before major live events.
           </p>
         </section>
 

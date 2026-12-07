@@ -10,40 +10,40 @@ import {
 
 const STORAGE_INVENTORY = [
   {
-    name: 'syncchord:device_id',
-    type: 'localStorage',
-    purpose: 'Random client-generated UUID identifying this device for Songbank permissions.',
-    persistence: 'Persistent until cleared',
+    name: 'Anonymous Device Identifier',
+    type: 'Browser Storage',
+    purpose: 'Random identifier generated on your device to keep your band permissions intact.',
+    persistence: 'Saved until cleared',
   },
   {
-    name: 'syncchord:stage_name',
-    type: 'localStorage',
+    name: 'Stage Name',
+    type: 'Browser Storage',
     purpose: 'Remembers your display name on the band roster without requiring an account.',
-    persistence: 'Persistent until cleared',
+    persistence: 'Saved until cleared',
   },
   {
-    name: 'syncchord:stage_prefs',
-    type: 'localStorage',
-    purpose: 'Stores your Dark/Sunlight theme, font size, 1/2-column layout, and NNS preference.',
-    persistence: 'Persistent until cleared',
+    name: 'Display Preferences',
+    type: 'Browser Storage',
+    purpose: 'Stores your Dark/Sunlight theme, font size, 1/2-column layout, and Nashville toggle.',
+    persistence: 'Saved until cleared',
   },
   {
-    name: 'syncchord:storage_consent',
-    type: 'localStorage',
-    purpose: 'Remembers whether you dismissed the functional storage notice banner.',
-    persistence: 'Persistent until cleared',
+    name: 'Notice Preference',
+    type: 'Browser Storage',
+    purpose: 'Remembers whether you dismissed the essential storage notice banner.',
+    persistence: 'Saved until cleared',
   },
   {
-    name: 'SyncChordDB',
-    type: 'IndexedDB (Dexie.js)',
+    name: 'Offline Songbank Library',
+    type: 'On-Device Database',
     purpose: 'Caches your Songbanks, songs, setlists, roster, and pending offline edits.',
-    persistence: 'Persistent until cleared',
+    persistence: 'Saved until cleared',
   },
   {
-    name: 'workbox-precache-*',
-    type: 'Service Worker Cache',
-    purpose: 'Stores app HTML, JS, CSS, and icons so SyncChord boots offline with zero signal.',
-    persistence: 'Managed automatically on PWA update',
+    name: 'Offline App Files',
+    type: 'Offline Browser Cache',
+    purpose: 'Keeps the app screens and icons available so SyncChord opens with zero signal.',
+    persistence: 'Updated automatically when online',
   },
 ] as const;
 
@@ -62,7 +62,7 @@ export function CookiesPolicyPage() {
       ]);
       setCounts({ songbanks, songs, setlists });
     } catch {
-      // Ignore in environments without IndexedDB
+      // Ignore in environments without offline database support
     }
   }, []);
 
@@ -92,10 +92,9 @@ export function CookiesPolicyPage() {
           <p className="text-xs text-zinc-400">Effective Date: December 8, 2026</p>
           <p className="text-sm leading-relaxed text-zinc-300">
             <strong>SyncChord uses zero advertising, analytics, or third-party tracking cookies.</strong>{' '}
-            Instead, we rely exclusively on strictly necessary browser storage (
-            <code className="font-mono text-zinc-200">localStorage</code>,{' '}
-            <code className="font-mono text-zinc-200">IndexedDB</code>, and Service Worker caches)
-            to power zero-login permissions and offline stage reliability.
+            Instead, it uses strictly necessary on-device browser storage to remember your Stage
+            Name, display settings, and offline Songbank library so everything works reliably on
+            stage.
           </p>
         </header>
 
@@ -106,8 +105,8 @@ export function CookiesPolicyPage() {
             <table className="w-full min-w-[600px] border-collapse text-left text-xs sm:text-sm">
               <thead>
                 <tr className="border-b border-zinc-800 bg-zinc-950/80 text-zinc-400">
-                  <th className="px-4 py-3 font-semibold">Key / Store</th>
-                  <th className="px-4 py-3 font-semibold">Mechanism</th>
+                  <th className="px-4 py-3 font-semibold">Item</th>
+                  <th className="px-4 py-3 font-semibold">Storage Type</th>
                   <th className="px-4 py-3 font-semibold">Purpose</th>
                   <th className="px-4 py-3 font-semibold">Persistence</th>
                 </tr>
@@ -115,7 +114,7 @@ export function CookiesPolicyPage() {
               <tbody className="divide-y divide-zinc-800/80 text-zinc-300">
                 {STORAGE_INVENTORY.map((item) => (
                   <tr key={item.name}>
-                    <td className="px-4 py-3 font-mono text-xs font-semibold text-amber-300">
+                    <td className="px-4 py-3 text-xs font-semibold text-amber-300">
                       {item.name}
                     </td>
                     <td className="px-4 py-3 text-xs text-zinc-400">{item.type}</td>

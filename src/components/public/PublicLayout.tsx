@@ -49,7 +49,7 @@ export function PublicLayout({ children }: PublicLayoutProps) {
             </span>
             <span className="flex flex-col">
               <span className="text-base font-bold tracking-tight text-zinc-50">SyncChord</span>
-              <span className="text-[11px] font-medium text-zinc-400">Live Band Sync PWA</span>
+              <span className="text-[11px] font-medium text-zinc-400">Live Band Chord Sync</span>
             </span>
           </Link>
 
@@ -130,7 +130,7 @@ export function PublicLayout({ children }: PublicLayoutProps) {
               </p>
               <p className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-300">
                 <ShieldCheck className="h-4 w-4" />
-                Zero accounts · Zero ad tracking cookies
+                No accounts &middot; No tracking cookies
               </p>
             </div>
 
@@ -193,7 +193,7 @@ export function PublicLayout({ children }: PublicLayoutProps) {
 
           <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-zinc-800/80 pt-6 text-xs text-zinc-500">
             <span>SyncChord &copy; {new Date().getFullYear()} &middot; Built for live musicians</span>
-            <span>Offline-first PWA</span>
+            <span>Works online &amp; offline</span>
           </div>
         </div>
       </footer>
