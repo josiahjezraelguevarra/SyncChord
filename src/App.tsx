@@ -5,6 +5,7 @@ import { startSyncQueueAutoFlush } from './db/syncQueue';
 import { getOrCreateDeviceId } from './lib/deviceIdentity';
 import { getRpcClient } from './lib/supabase';
 import { HomePage } from './pages/HomePage';
+import { SongEditorPage } from './pages/SongEditorPage';
 
 function StubRoutePage({ title }: { title: string }) {
   const params = useParams();
@@ -38,11 +39,8 @@ export default function App() {
       <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/bank/:songbankId" element={<StubRoutePage title="Songbank Library" />} />
-        <Route path="/bank/:songbankId/song/new" element={<StubRoutePage title="New Song Editor" />} />
-        <Route
-          path="/bank/:songbankId/song/:songId/edit"
-          element={<StubRoutePage title="Edit Song" />}
-        />
+        <Route path="/bank/:songbankId/song/new" element={<SongEditorPage />} />
+        <Route path="/bank/:songbankId/song/:songId/edit" element={<SongEditorPage />} />
         <Route path="/bank/:songbankId/stage" element={<StubRoutePage title="Live Stage View" />} />
         <Route path="/pair" element={<StubRoutePage title="Offline QR Pairing" />} />
       </Routes>

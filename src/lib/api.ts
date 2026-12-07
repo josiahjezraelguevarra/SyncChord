@@ -536,3 +536,154 @@ export async function refreshSongbankSnapshot(
 
   return applySnapshotToDexie(database, data as SnapshotPayload, deviceId);
 }
+
+export interface SaveSongOptions {
+  songbankId: string;
+  songId?: string;
+  title: string;
+  artist: string;
+  originalKey: string;
+  tempoBpm: number;
+  chordproContent: string;
+  addedByName: string;
+  database?: SyncChordDB;
+  client?: RpcClient | null;
+  deviceId?: string;
+  isOnline?: boolean;
+}
+
+/**
+ * Saves or updates a song immediately in Dexie and syncs to Supabase if online (else queues UPSERT_SONG).
+ */
+export async function saveSongLocalFirst(
+  options: SaveSongOptions,
+): Promise<{ song: LocalSong; synced: boolean }> {
+  const cleanTitle = options.title.trim();
+  if (!cleanTitle) {
+    throw new Error('Song title is required.');
+  }
+
+  const database = options.database ?? db;
+  const client = options.client !== undefined ? options.client : getRpcClient();
+  const deviceId = options.deviceId ?? getOrCreateDeviceId();
+  const online = isBrowserOnline(options.isOnline);
+  const songId = options.songId ?? generateUuid();
+  const now = new Date().toISOString();
+  const safeBpm = Math.max(20, Math.min(300, Math.round(options.tempoBpm || 120)));
+
+  let song: LocalSong = {
+    id: songId,
+    songbankId: options.songbankId,
+    addedByName: options.addedByName.trim() || 'Musician',
+    title: cleanTitle,
+    artist: options.artist.trim(),
+    originalKey: options.originalKey.trim() || 'C',
+    tempoBpm: safeBpm,
+    chordproContent: options.chordproContent,
+    updatedAt: now,
+    syncStatus: 'pending',
+  };
+
+  await database.songs.put(song);
+
+  if (online && client) {
+    try {
+      const { data, error } = await client.rpc('upsert_song', {
+        p_songbank_id: options.songbankId,
+        p_device_id: deviceId,
+        p_song_id: songId,
+        p_title: song.title,
+        p_artist: song.artist,
+        p_original_key: song.originalKey,
+        p_tempo_bpm: song.tempoBpm,
+        p_chordpro_content: song.chordproContent,
+      });
+
+      if (!error && data && typeof data === 'object') {
+        song = mapServerSong(data as ServerSongRow);
+        await database.songs.put(song);
+        return { song, synced: true };
+      }
+    } catch {
+      // Queue for offline sync below
+    }
+  }
+
+  await enqueueMutation(database, {
+    entityType: 'song',
+    entityId: songId,
+    songbankId: options.songbankId,
+    operation: 'UPSERT_SONG',
+    payload: {
+      title: song.title,
+      artist: song.artist,
+      originalKey: song.originalKey,
+      tempoBpm: song.tempoBpm,
+      chordproContent: song.chordproContent,
+    },
+  });
+
+  return { song, synced: false };
+}
+
+export interface DeleteSongOptions {
+  songbankId: string;
+  songId: string;
+  database?: SyncChordDB;
+  client?: RpcClient | null;
+  deviceId?: string;
+  isOnline?: boolean;
+}
+
+/**
+ * Deletes a song from Dexie (and removes references from local setlists), then calls delete_song RPC or queues it.
+ */
+export async function deleteSongLocalFirst(
+  options: DeleteSongOptions,
+): Promise<{ synced: boolean }> {
+  const database = options.database ?? db;
+  const client = options.client !== undefined ? options.client : getRpcClient();
+  const deviceId = options.deviceId ?? getOrCreateDeviceId();
+  const online = isBrowserOnline(options.isOnline);
+
+  await database.transaction('rw', [database.songs, database.setlists], async () => {
+    await database.songs.delete(options.songId);
+    const setlists = await database.setlists.where('songbankId').equals(options.songbankId).toArray();
+    for (const sl of setlists) {
+      const filtered = sl.items
+        .filter((it) => it.songId !== options.songId)
+        .map((it, idx) => ({ ...it, position: idx }));
+      if (filtered.length !== sl.items.length) {
+        await database.setlists.update(sl.id, {
+          items: filtered,
+          updatedAt: new Date().toISOString(),
+        });
+      }
+    }
+  });
+
+  if (online && client) {
+    try {
+      const { error } = await client.rpc('delete_song', {
+        p_songbank_id: options.songbankId,
+        p_device_id: deviceId,
+        p_song_id: options.songId,
+      });
+      if (!error) {
+        return { synced: true };
+      }
+    } catch {
+      // Fall through to queue
+    }
+  }
+
+  await enqueueMutation(database, {
+    entityType: 'song',
+    entityId: options.songId,
+    songbankId: options.songbankId,
+    operation: 'DELETE_SONG',
+    payload: {},
+  });
+
+  return { synced: false };
+}

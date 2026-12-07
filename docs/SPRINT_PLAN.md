@@ -29,11 +29,11 @@ This document tracks implementation progress across all 6 vertical-slice sprints
 ## Sprint 3 — Chord Engine, Dual-Mode Song Editor & Paste Auto-Import
 **Goal:** Musician-grade ChordPro engine with key-aware transposition, Capo math, Nashville Numbers, pasted Chords-Over-Lyrics auto-conversion, and both Tap-to-Drop and Raw ChordPro editors.
 
-- [ ] **SC-301:** Core Chord Engine (`src/lib/chordEngine.ts` — `chordsheetjs`, sections, 12-key enharmonic transposition, Capo, Nashville Numbers, diatonic palette)
-- [ ] **SC-302:** Chords-Over-Lyrics paste auto-converter (`src/lib/chordEngine.ts`)
-- [ ] **SC-303:** Visual Tap-to-Drop Editor (`src/components/editor/TapToDropEditor.tsx`)
-- [ ] **SC-304:** Raw ChordPro Editor & Song Editor Page (`src/components/editor/RawChordProEditor.tsx`, `src/pages/SongEditorPage.tsx`)
-- [ ] **SC-305:** Comprehensive Chord Engine Vitest suite (`src/lib/__tests__/chordEngine.test.ts`)
+- [x] **SC-301:** Core Chord Engine (`src/lib/chordEngine.ts` — `chordsheetjs`, sections, 12-key enharmonic transposition, Capo, Nashville Numbers, diatonic palette)
+- [x] **SC-302:** Chords-Over-Lyrics paste auto-converter (`src/lib/chordEngine.ts`)
+- [x] **SC-303:** Visual Tap-to-Drop Editor (`src/components/editor/TapToDropEditor.tsx`)
+- [x] **SC-304:** Raw ChordPro Editor & Song Editor Page (`src/components/editor/RawChordProEditor.tsx`, `src/pages/SongEditorPage.tsx`)
+- [x] **SC-305:** Comprehensive Chord Engine Vitest suite (`src/lib/__tests__/chordEngine.test.ts`)
 
 ---
 
