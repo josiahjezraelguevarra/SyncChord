@@ -101,3 +101,15 @@ This document tracks implementation progress across all 6 vertical-slice sprints
 - [x] **SC-904:** `PullFromChurchModal.tsx` + Church breadcrumb, Import from Church Repo, and Save to Church Repo in `SongbankPage.tsx`
 - [x] **SC-905:** Wire `/church/:churchId`, `/church/:churchId/song/new`, and `/church/:churchId/song/:songId/edit` in `src/App.tsx`
 - [x] **SC-906:** Vitest UI suite (`src/pages/__tests__/ChurchHub.test.tsx`), final build verification, and push to GitHub `origin/dev`
+
+---
+
+## Sprint 10 — All-Cloudflare Backend Migration (Workers + D1 SQLite + Durable Objects)
+**Goal:** Replace Supabase with a 100% Cloudflare free-tier backend: D1 SQLite database (`migrations/0001_initial_d1.sql`), Cloudflare Worker RPC API (`worker/rpc.ts`, `worker/index.ts`), Durable Objects WebSocket rooms (`worker/roomDurableObject.ts`), and Cloudflare frontend client/transport (`src/lib/backend.ts`, `src/sync/cloudflareWsTransport.ts`).
+
+- [x] **SC-1001:** Configure `wrangler.jsonc` (`main`, D1 binding `DB`, Durable Object `ROOMS` with `new_sqlite_classes`, SPA `run_worker_first`), `tsconfig.worker.json`, `vite.config.ts` proxy, and remove Supabase dependency & keepalive cron
+- [x] **SC-1002:** Create D1 SQLite migration (`migrations/0001_initial_d1.sql`) covering all 10 Church + Songbank tables and verify with `wrangler d1 migrations apply --local`
+- [x] **SC-1003:** Implement Cloudflare Worker API (`worker/index.ts`, `worker/rpc.ts`) and WebSocket `RoomDurableObject` (`worker/roomDurableObject.ts`)
+- [x] **SC-1004:** Implement `src/lib/backend.ts` and `src/sync/cloudflareWsTransport.ts`; migrate all frontend imports from Supabase
+- [x] **SC-1005:** Add `worker/__tests__/rpc.test.ts` and `src/sync/__tests__/cloudflareWsTransport.test.ts`
+- [x] **SC-1006:** Verify `typecheck` (frontend + worker), full Vitest suite, production PWA build, and push to `origin/dev`

@@ -20,7 +20,7 @@ import {
   redactSongbankForRole,
   type SongbankCodeBundle,
 } from './roomCodes';
-import { getRpcClient, type RpcClient } from './supabase';
+import { getRpcClient, type RpcClient } from './backend';
 
 interface ServerSongbankRow {
   id: string;

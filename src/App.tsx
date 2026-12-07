@@ -4,7 +4,7 @@ import { CookieConsentBanner } from './components/public/CookieConsentBanner';
 import { db } from './db/dexie';
 import { startSyncQueueAutoFlush } from './db/syncQueue';
 import { getOrCreateDeviceId } from './lib/deviceIdentity';
-import { getRpcClient } from './lib/supabase';
+import { getRpcClient } from './lib/backend';
 import { ChurchHubPage } from './pages/ChurchHubPage';
 import { ChurchSongEditorPage } from './pages/ChurchSongEditorPage';
 import { CookiesPolicyPage } from './pages/CookiesPolicyPage';

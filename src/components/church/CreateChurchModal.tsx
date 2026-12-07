@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Church, RefreshCw, ShieldCheck, WifiOff, X } from 'lucide-react';
 import { createChurchLocalFirst } from '../../lib/churchApi';
 import { generateChurchCodes, type ChurchCodeBundle } from '../../lib/roomCodes';
-import { isSupabaseConfigured } from '../../lib/supabase';
+import { isCloudBackendConfigured } from '../../lib/backend';
 
 interface CreateChurchModalProps {
   isOpen: boolean;
@@ -46,7 +46,7 @@ export function CreateChurchModal({
 
   if (!isOpen) return null;
 
-  const willSyncImmediately = isOnline && isSupabaseConfigured;
+  const willSyncImmediately = isOnline && isCloudBackendConfigured;
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();

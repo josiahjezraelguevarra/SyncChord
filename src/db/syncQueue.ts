@@ -1,5 +1,5 @@
 import type { MutationOperation, MutationQueueItem, SyncChordDB } from '../db/dexie';
-import type { RpcClient } from '../lib/supabase';
+import type { RpcClient } from '../lib/backend';
 
 export interface EnqueueMutationInput {
   entityType: MutationQueueItem['entityType'];

@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createDatabase, type SyncChordDB } from '../dexie';
 import { computeBackoffMs, enqueueMutation, flushMutationQueue } from '../syncQueue';
-import type { RpcClient } from '../../lib/supabase';
+import type { RpcClient } from '../../lib/backend';
 
 describe('syncQueue', () => {
   let testDb: SyncChordDB;

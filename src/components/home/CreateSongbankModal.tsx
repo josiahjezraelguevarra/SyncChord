@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { RefreshCw, ShieldCheck, WifiOff, X } from 'lucide-react';
 import { createSongbankLocalFirst } from '../../lib/api';
 import { generateSongbankCodes, type SongbankCodeBundle } from '../../lib/roomCodes';
-import { isSupabaseConfigured } from '../../lib/supabase';
+import { isCloudBackendConfigured } from '../../lib/backend';
 
 interface CreateSongbankModalProps {
   isOpen: boolean;
@@ -52,7 +52,7 @@ export function CreateSongbankModal({
     return null;
   }
 
-  const willSyncImmediately = isOnline && isSupabaseConfigured;
+  const willSyncImmediately = isOnline && isCloudBackendConfigured;
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -171,9 +171,9 @@ export function CreateSongbankModal({
             <div className="flex items-start gap-2.5 rounded-xl border border-amber-500/25 bg-amber-500/10 p-3 text-xs text-amber-200">
               <WifiOff className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
               <span>
-                {isSupabaseConfigured
+                {isCloudBackendConfigured
                   ? 'You are currently offline. This Songbank will save locally now and auto-sync to the cloud when connected.'
-                  : 'Running in Local Offline Mode (Supabase env not configured). Saved locally and ready for Hotspot P2P.'}
+                  : 'Running in Local Offline Mode. Saved locally and ready for Hotspot P2P.'}
               </span>
             </div>
           ) : (

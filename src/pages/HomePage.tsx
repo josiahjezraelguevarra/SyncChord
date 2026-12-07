@@ -30,7 +30,7 @@ import { joinSongbankByCode } from '../lib/api';
 import { joinChurchByCode } from '../lib/churchApi';
 import { getOrCreateDeviceId, getStageName, setStageName } from '../lib/deviceIdentity';
 import { classifyRoomCode, normalizeRoomCode } from '../lib/roomCodes';
-import { getRpcClient, isSupabaseConfigured } from '../lib/supabase';
+import { getRpcClient, isCloudBackendConfigured } from '../lib/backend';
 import { CreateChurchModal } from '../components/church/CreateChurchModal';
 import { CreateSongbankModal } from '../components/home/CreateSongbankModal';
 
@@ -289,7 +289,7 @@ export function HomePage() {
               <button
                 type="button"
                 onClick={handleManualSync}
-                disabled={!isOnline || !isSupabaseConfigured || syncingNow}
+                disabled={!isOnline || !isCloudBackendConfigured || syncingNow}
                 className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/15 px-3 py-1 text-xs font-medium text-amber-200 ring-1 ring-amber-500/35 hover:bg-amber-500/25 disabled:cursor-default disabled:opacity-75"
               >
                 <RefreshCw className={`h-3.5 w-3.5 ${syncingNow ? 'animate-spin' : ''}`} />
@@ -302,7 +302,7 @@ export function HomePage() {
                 <WifiOff className="h-3.5 w-3.5" />
                 Offline
               </span>
-            ) : isSupabaseConfigured ? (
+            ) : isCloudBackendConfigured ? (
               <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-300 ring-1 ring-emerald-500/30">
                 <Wifi className="h-3.5 w-3.5" />
                 Cloud Online

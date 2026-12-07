@@ -13,7 +13,7 @@ import {
   saveSingerSongKeyLocalFirst,
   saveSongbankSongToChurchRepo,
 } from '../churchApi';
-import type { RpcClient } from '../supabase';
+import type { RpcClient } from '../backend';
 
 describe('churchApi (Church Repo, Singer Keys & Songbank Pull/Push)', () => {
   let testDb: SyncChordDB;

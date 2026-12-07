@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { db, type MemberRole } from '../db/dexie';
-import { supabase } from '../lib/supabase';
 import { DualBridgeEngine } from './bridgeCore';
-import { SupabaseRoomTransport } from './supabaseTransport';
+import { CloudflareRoomTransport } from './cloudflareWsTransport';
 import type { LiveRoomState, PeerInfo, TransportMode } from './types';
 import { WebRtcMeshTransport } from './webrtcQrTransport';
 
@@ -31,8 +30,7 @@ export function useDualBridgeSync(params: UseDualBridgeSyncParams) {
       return;
     }
 
-    const cloud = new SupabaseRoomTransport(
-      supabase,
+    const cloud = new CloudflareRoomTransport(
       params.realtimeTopic,
       params.memberId,
       params.stageName,

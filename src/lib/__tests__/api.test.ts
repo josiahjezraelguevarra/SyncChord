@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createDatabase, type SyncChordDB } from '../../db/dexie';
 import { createSongbankLocalFirst, joinSongbankByCode } from '../api';
-import type { RpcClient } from '../supabase';
+import type { RpcClient } from '../backend';
 
 describe('api (local-first create & join)', () => {
   let testDb: SyncChordDB;
