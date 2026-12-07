@@ -5,6 +5,8 @@ import { db } from './db/dexie';
 import { startSyncQueueAutoFlush } from './db/syncQueue';
 import { getOrCreateDeviceId } from './lib/deviceIdentity';
 import { getRpcClient } from './lib/supabase';
+import { ChurchHubPage } from './pages/ChurchHubPage';
+import { ChurchSongEditorPage } from './pages/ChurchSongEditorPage';
 import { CookiesPolicyPage } from './pages/CookiesPolicyPage';
 import { HomePage } from './pages/HomePage';
 import { LandingPage } from './pages/LandingPage';
@@ -45,6 +47,9 @@ export default function App() {
       <Routes>
         <Route path="/" element={<LandingPage />} />
         <Route path="/app" element={<HomePage />} />
+        <Route path="/church/:churchId" element={<ChurchHubPage />} />
+        <Route path="/church/:churchId/song/new" element={<ChurchSongEditorPage />} />
+        <Route path="/church/:churchId/song/:songId/edit" element={<ChurchSongEditorPage />} />
         <Route path="/privacy" element={<PrivacyPolicyPage />} />
         <Route path="/terms" element={<TermsPage />} />
         <Route path="/cookies" element={<CookiesPolicyPage />} />

@@ -3,6 +3,8 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
   Calendar,
+  Church,
+  Download,
   Edit3,
   ListMusic,
   Music,
@@ -11,13 +13,16 @@ import {
   QrCode,
   Search,
   Trash2,
+  UploadCloud,
   Users,
 } from 'lucide-react';
 import { RosterModal } from '../components/bank/RosterModal';
 import { SetlistBuilder } from '../components/bank/SetlistBuilder';
 import { ShareCodesModal } from '../components/bank/ShareCodesModal';
+import { PullFromChurchModal } from '../components/church/PullFromChurchModal';
 import {
   db,
+  type LocalChurch,
   type LocalMembership,
   type LocalRosterMember,
   type LocalSetlist,
@@ -31,6 +36,8 @@ import {
   removeRosterMember,
   updateMemberPermissions,
 } from '../lib/api';
+import { saveSongbankSongToChurchRepo } from '../lib/churchApi';
+import { getStageName } from '../lib/deviceIdentity';
 
 type BankTab = 'songs' | 'setlists';
 
@@ -39,6 +46,7 @@ export function SongbankPage() {
   const navigate = useNavigate();
 
   const [songbank, setSongbank] = useState<LocalSongbank | null>(null);
+  const [parentChurch, setParentChurch] = useState<LocalChurch | null>(null);
   const [membership, setMembership] = useState<LocalMembership | null>(null);
   const [roster, setRoster] = useState<LocalRosterMember[]>([]);
   const [songs, setSongs] = useState<LocalSong[]>([]);
@@ -50,6 +58,8 @@ export function SongbankPage() {
   const [showShareModal, setShowShareModal] = useState(false);
   const [showRosterModal, setShowRosterModal] = useState(false);
   const [showSetlistBuilder, setShowSetlistBuilder] = useState(false);
+  const [showPullFromChurch, setShowPullFromChurch] = useState(false);
+  const [pushedSongId, setPushedSongId] = useState<string | null>(null);
   const [editingSetlist, setEditingSetlist] = useState<LocalSetlist | null>(null);
 
   const loadBankData = useCallback(async () => {
@@ -63,6 +73,12 @@ export function SongbankPage() {
     ]);
 
     setSongbank(bank ?? null);
+    if (bank?.churchId) {
+      const ch = await db.churches.get(bank.churchId);
+      setParentChurch(ch ?? null);
+    } else {
+      setParentChurch(null);
+    }
     setMembership(mem ?? null);
     setRoster(rosterRows);
     setSongs(songRows);
@@ -158,6 +174,17 @@ export function SongbankPage() {
     await loadBankData();
   }
 
+  async function handlePushSongToChurch(song: LocalSong) {
+    if (!songbank?.churchId) return;
+    await saveSongbankSongToChurchRepo({
+      churchId: songbank.churchId,
+      song,
+      addedByName: membership?.stageName || getStageName() || 'Leader',
+    });
+    setPushedSongId(song.id);
+    window.setTimeout(() => setPushedSongId(null), 2000);
+  }
+
   return (
     <main className="mx-auto max-w-4xl space-y-6 px-4 py-6 sm:px-6">
       {/* Header */}
@@ -176,6 +203,15 @@ export function SongbankPage() {
               <span className="rounded-md bg-amber-500/15 px-2 py-0.5 text-[11px] font-bold uppercase text-amber-300">
                 {role === 'md' ? 'MD' : role}
               </span>
+              {songbank.churchId && (
+                <Link
+                  to={`/church/${songbank.churchId}`}
+                  className="inline-flex items-center gap-1 rounded-md bg-zinc-800 px-2 py-0.5 text-[11px] font-medium text-amber-200 hover:bg-zinc-700"
+                >
+                  <Church className="h-3 w-3" />
+                  {parentChurch?.name ?? 'Church Hub'}
+                </Link>
+              )}
             </div>
             <p className="mt-0.5 font-mono text-xs text-zinc-400">
               Code: {songbank.viewCode} &middot; {songs.length} songs &middot; {setlists.length}{' '}
@@ -241,13 +277,25 @@ export function SongbankPage() {
         </div>
 
         {activeTab === 'songs' && canAdd && (
-          <Link
-            to={`/bank/${songbank.id}/song/new`}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-zinc-100 px-3.5 py-2 text-xs font-semibold text-zinc-950 hover:bg-white"
-          >
-            <Plus className="h-4 w-4" />
-            Add Song
-          </Link>
+          <div className="flex flex-wrap items-center gap-2">
+            {songbank.churchId && (
+              <button
+                type="button"
+                onClick={() => setShowPullFromChurch(true)}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-amber-500/35 bg-amber-500/10 px-3.5 py-2 text-xs font-semibold text-amber-200 hover:bg-amber-500/20"
+              >
+                <Download className="h-4 w-4" />
+                Import from Church Repo
+              </button>
+            )}
+            <Link
+              to={`/bank/${songbank.id}/song/new`}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-zinc-100 px-3.5 py-2 text-xs font-semibold text-zinc-950 hover:bg-white"
+            >
+              <Plus className="h-4 w-4" />
+              Add Song
+            </Link>
+          </div>
         )}
 
         {activeTab === 'setlists' && (canAdd || canEdit) && (
@@ -330,6 +378,17 @@ export function SongbankPage() {
                     </Link>
                     {canEdit && (
                       <>
+                        {songbank.churchId && (
+                          <button
+                            type="button"
+                            onClick={() => void handlePushSongToChurch(song)}
+                            title="Save song back to Church Master Repo"
+                            className="inline-flex items-center gap-1 rounded-lg bg-zinc-800 px-2 py-1.5 text-[11px] font-semibold text-sky-300 hover:bg-zinc-700"
+                          >
+                            <UploadCloud className="h-3.5 w-3.5" />
+                            {pushedSongId === song.id ? 'Saved!' : 'Save to Church'}
+                          </button>
+                        )}
                         <Link
                           to={`/bank/${songbank.id}/song/${song.id}/edit`}
                           aria-label={`Edit ${song.title}`}
@@ -455,6 +514,19 @@ export function SongbankPage() {
           void loadBankData();
         }}
       />
+
+      {songbank.churchId && (
+        <PullFromChurchModal
+          isOpen={showPullFromChurch}
+          churchId={songbank.churchId}
+          targetSongbankId={songbank.id}
+          onClose={() => setShowPullFromChurch(false)}
+          onImported={() => {
+            setShowPullFromChurch(false);
+            void loadBankData();
+          }}
+        />
+      )}
     </main>
   );
 }

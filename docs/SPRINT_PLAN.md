@@ -95,9 +95,9 @@ This document tracks implementation progress across all 6 vertical-slice sprints
 ## Sprint 9 — Church Hub UI, Singer Keys Explorer & Songbank Pull/Push Integration
 **Goal:** Musician-friendly UI for creating/joining Churches, browsing master songs by Song or by Singer, logging singer keys & sung history, and pulling/pushing songs with Church Songbanks.
 
-- [ ] **SC-901:** `CreateChurchModal.tsx` + unified code join & "Your Churches" section on `/app` (`src/pages/HomePage.tsx`)
-- [ ] **SC-902:** `ChurchHubPage.tsx` (Master Songs, Singers directory + repertoire, Church Songbanks) & `ChurchShareCodesModal.tsx`
-- [ ] **SC-903:** `SingerKeyModal.tsx` (auto-creating singer input, key, capo, notes, last sung) & `ChurchSongEditorPage.tsx`
-- [ ] **SC-904:** `PullFromChurchModal.tsx` + Church breadcrumb, Import from Church Repo, and Save to Church Repo in `SongbankPage.tsx`
-- [ ] **SC-905:** Wire `/church/:churchId`, `/church/:churchId/song/new`, and `/church/:churchId/song/:songId/edit` in `src/App.tsx`
-- [ ] **SC-906:** Vitest UI suite (`src/pages/__tests__/ChurchHub.test.tsx`), final build verification, and push to GitHub `origin/dev`
+- [x] **SC-901:** `CreateChurchModal.tsx` + unified code join & "Your Churches" section on `/app` (`src/pages/HomePage.tsx`)
+- [x] **SC-902:** `ChurchHubPage.tsx` (Master Songs, Singers directory + repertoire, Church Songbanks) & `ChurchShareCodesModal.tsx`
+- [x] **SC-903:** `SingerKeyModal.tsx` (auto-creating singer input, key, capo, notes, last sung) & `ChurchSongEditorPage.tsx`
+- [x] **SC-904:** `PullFromChurchModal.tsx` + Church breadcrumb, Import from Church Repo, and Save to Church Repo in `SongbankPage.tsx`
+- [x] **SC-905:** Wire `/church/:churchId`, `/church/:churchId/song/new`, and `/church/:churchId/song/:songId/edit` in `src/App.tsx`
+- [x] **SC-906:** Vitest UI suite (`src/pages/__tests__/ChurchHub.test.tsx`), final build verification, and push to GitHub `origin/dev`
