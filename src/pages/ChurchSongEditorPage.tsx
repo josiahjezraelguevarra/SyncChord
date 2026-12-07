@@ -5,7 +5,7 @@ import { RawChordProEditor } from '../components/editor/RawChordProEditor';
 import { TapToDropEditor } from '../components/editor/TapToDropEditor';
 import { SelectField } from '../components/ui/SelectField';
 import { db } from '../db/dexie';
-import { ALL_KEYS } from '../lib/chordEngine';
+import { ALL_KEYS, type DetectedSongMetadata } from '../lib/chordEngine';
 import { saveChurchSongLocalFirst } from '../lib/churchApi';
 import { getStageName } from '../lib/deviceIdentity';
 import { VERSION_PRESETS } from '../lib/songGrouping';
@@ -142,6 +142,22 @@ export function ChurchSongEditorPage() {
         Loading Organization song editor...
       </main>
     );
+  }
+
+  function handleMetadataDetected(meta: DetectedSongMetadata) {
+    if (meta.title && !title.trim()) {
+      setTitle(meta.title);
+    }
+    if (meta.artist && !artist.trim()) {
+      setArtist(meta.artist);
+    }
+    if (meta.key && ALL_KEYS.includes(meta.key as (typeof ALL_KEYS)[number])) {
+      setDefaultKey(meta.key);
+      setPreviewKey(meta.key);
+    }
+    if (meta.tempoBpm) {
+      setTempoBpm(meta.tempoBpm);
+    }
   }
 
   return (
@@ -363,6 +379,7 @@ export function ChurchSongEditorPage() {
             value={chordproContent}
             originalKey={defaultKey}
             onChange={setChordproContent}
+            onMetadataDetected={handleMetadataDetected}
           />
         ) : (
           <RawChordProEditor
@@ -370,6 +387,7 @@ export function ChurchSongEditorPage() {
             originalKey={defaultKey}
             previewKey={previewKey}
             onChange={setChordproContent}
+            onMetadataDetected={handleMetadataDetected}
           />
         )}
       </form>

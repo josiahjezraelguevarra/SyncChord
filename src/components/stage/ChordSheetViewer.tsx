@@ -1,6 +1,71 @@
 import { useEffect, useRef, type RefObject } from 'react';
-import type { ParsedSection } from '../../lib/chordEngine';
+import type { ParsedSection, ProgressionToken } from '../../lib/chordEngine';
 import type { StageDisplayMode, StageTheme } from '../../lib/deviceIdentity';
+
+export function ProgressionRow({
+  tokens,
+  isLight = false,
+}: {
+  tokens: ProgressionToken[];
+  isLight?: boolean;
+}) {
+  return (
+    <div className="flex flex-wrap items-center gap-1.5 leading-snug">
+      {tokens.map((tok, idx) => {
+        if (tok.kind === 'chord') {
+          return (
+            <span
+              key={idx}
+              className={`rounded-lg px-2.5 py-0.5 font-mono text-[0.95em] font-extrabold ${
+                isLight
+                  ? 'bg-amber-100/80 text-amber-800'
+                  : 'bg-zinc-800/80 text-amber-400 ring-1 ring-zinc-700/70'
+              }`}
+            >
+              {tok.text}
+            </span>
+          );
+        }
+        if (tok.kind === 'bar') {
+          return (
+            <span
+              key={idx}
+              className={`px-0.5 font-mono text-base font-bold ${
+                isLight ? 'text-amber-700/70' : 'text-amber-400/75'
+              }`}
+            >
+              {tok.text}
+            </span>
+          );
+        }
+        if (tok.kind === 'cue') {
+          return (
+            <span
+              key={idx}
+              className={`rounded-md px-2 py-0.5 text-xs font-semibold ${
+                isLight
+                  ? 'bg-sky-100 text-sky-800'
+                  : 'bg-sky-500/15 text-sky-300 ring-1 ring-sky-500/30'
+              }`}
+            >
+              {tok.text}
+            </span>
+          );
+        }
+        return (
+          <span
+            key={idx}
+            className={`px-0.5 font-mono text-sm ${
+              isLight ? 'text-zinc-500' : 'text-zinc-400'
+            }`}
+          >
+            {tok.text === '-' ? '–' : tok.text}
+          </span>
+        );
+      })}
+    </div>
+  );
+}
 
 interface ChordSheetViewerProps {
   sections: ParsedSection[];
@@ -126,10 +191,13 @@ export function ChordSheetViewer({
                   </span>
                 </div>
 
-                {displayMode === 'lyrics' ? (
+                {section.lines.length === 0 ? (
+                  <p className="text-xs italic text-zinc-500">Repeat section</p>
+                ) : displayMode === 'lyrics' ? (
                   <div className="space-y-2.5">
                     {(() => {
                       const lyricLines = section.lines
+                        .filter((line) => !line.isChordOnly)
                         .map((line) => line.items.map((it) => it.lyrics).join(''))
                         .filter((text) => text.trim().length > 0);
                       if (lyricLines.length === 0) {
@@ -145,57 +213,77 @@ export function ChordSheetViewer({
                 ) : displayMode === 'chords' ? (
                   <div className="space-y-2.5">
                     {(() => {
-                      const chordLines = section.lines
-                        .map((line) => line.items.map((it) => it.chord.trim()).filter(Boolean))
-                        .filter((chords) => chords.length > 0);
-                      if (chordLines.length === 0) {
+                      const chordRows = section.lines
+                        .map((line) => {
+                          if (line.isChordOnly && line.progressionTokens?.length) {
+                            return { type: 'tokens' as const, tokens: line.progressionTokens };
+                          }
+                          const chords = line.items.map((it) => it.chord.trim()).filter(Boolean);
+                          if (chords.length === 0) return null;
+                          return { type: 'chords' as const, chords };
+                        })
+                        .filter((row): row is NonNullable<typeof row> => row !== null);
+
+                      if (chordRows.length === 0) {
                         return (
                           <p className="text-xs italic text-zinc-500">
                             No chords in this section
                           </p>
                         );
                       }
-                      return chordLines.map((chords, lineIdx) => (
-                        <div key={lineIdx} className="flex flex-wrap items-center gap-2">
-                          {chords.map((chord, chordIdx) => (
-                            <span
-                              key={chordIdx}
-                              className={`rounded-lg px-2.5 py-0.5 font-mono text-[0.95em] font-extrabold ${
-                                isLight
-                                  ? 'bg-amber-100/80 text-amber-800'
-                                  : 'bg-zinc-800/80 text-amber-400 ring-1 ring-zinc-700/70'
-                              }`}
-                            >
-                              {chord}
-                            </span>
-                          ))}
-                        </div>
-                      ));
+                      return chordRows.map((row, lineIdx) =>
+                        row.type === 'tokens' ? (
+                          <ProgressionRow key={lineIdx} tokens={row.tokens} isLight={isLight} />
+                        ) : (
+                          <div key={lineIdx} className="flex flex-wrap items-center gap-2">
+                            {row.chords.map((chord, chordIdx) => (
+                              <span
+                                key={chordIdx}
+                                className={`rounded-lg px-2.5 py-0.5 font-mono text-[0.95em] font-extrabold ${
+                                  isLight
+                                    ? 'bg-amber-100/80 text-amber-800'
+                                    : 'bg-zinc-800/80 text-amber-400 ring-1 ring-zinc-700/70'
+                                }`}
+                              >
+                                {chord}
+                              </span>
+                            ))}
+                          </div>
+                        ),
+                      );
                     })()}
                   </div>
                 ) : (
                   <div className="space-y-3">
-                    {section.lines.map((line, lineIdx) => (
-                      <div
-                        key={lineIdx}
-                        className="flex flex-wrap items-end leading-snug"
-                      >
-                        {line.items.map((item, itemIdx) => (
-                          <span key={itemIdx} className="inline-flex flex-col pr-1.5">
-                            <span
-                              className={`min-h-[1.2em] font-mono text-[0.88em] font-extrabold leading-tight ${
-                                isLight ? 'text-amber-700' : 'text-amber-400'
-                              }`}
-                            >
-                              {item.chord || '\u00A0'}
+                    {section.lines.map((line, lineIdx) =>
+                      line.isChordOnly && line.progressionTokens?.length ? (
+                        <ProgressionRow
+                          key={lineIdx}
+                          tokens={line.progressionTokens}
+                          isLight={isLight}
+                        />
+                      ) : (
+                        <div
+                          key={lineIdx}
+                          className="flex flex-wrap items-end leading-snug"
+                        >
+                          {line.items.map((item, itemIdx) => (
+                            <span key={itemIdx} className="inline-flex flex-col pr-1.5">
+                              <span
+                                className={`min-h-[1.2em] font-mono text-[0.88em] font-extrabold leading-tight ${
+                                  isLight ? 'text-amber-700' : 'text-amber-400'
+                                }`}
+                              >
+                                {item.chord || '\u00A0'}
+                              </span>
+                              <span className="whitespace-pre font-medium">
+                                {item.lyrics || (line.isChordOnly ? ' ' : '')}
+                              </span>
                             </span>
-                            <span className="whitespace-pre font-medium">
-                              {item.lyrics || (line.isChordOnly ? ' ' : '')}
-                            </span>
-                          </span>
-                        ))}
-                      </div>
-                    ))}
+                          ))}
+                        </div>
+                      ),
+                    )}
                   </div>
                 )}
               </section>

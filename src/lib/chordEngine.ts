@@ -88,9 +88,23 @@ export interface ChordLyricItem {
   lyrics: string;
 }
 
+export interface ProgressionToken {
+  kind: 'chord' | 'separator' | 'bar' | 'cue';
+  text: string;
+}
+
+export interface DetectedSongMetadata {
+  title?: string;
+  artist?: string;
+  key?: string;
+  tempoBpm?: number;
+  timeSignature?: string;
+}
+
 export interface ParsedLine {
   items: ChordLyricItem[];
   isChordOnly: boolean;
+  progressionTokens?: ProgressionToken[];
 }
 
 export interface ParsedSection {
@@ -318,50 +332,371 @@ export function getSmartChordsForKey(key: string): { diatonic: string[]; extras:
   return { diatonic, extras };
 }
 
-const SECTION_HEADER_PATTERNS: RegExp[] = [
-  /^\[([^\]]+)\]\s*$/,
-  /^(intro|verse(?:\s*\d+)?|pre-?chorus(?:\s*\d+)?|chorus(?:\s*\d+)?|bridge(?:\s*\d+)?|tag|outro|interlude|instrumental|ending|vamp|turnaround)\s*:?\s*$/i,
-];
+const CHORD_TOKEN_REGEX =
+  /^[A-G][#b]?(?:maj|min|m|dim|aug|sus|add|M)?\d*(?:(?:sus|add|dim|aug|maj|#|\+|b|-)\d*)*(?:\/[A-G][#b]?)?$/;
 
-function extractSectionHeader(line: string): string | null {
+const KEY_TO_ALL_KEYS_MAP: Record<string, string> = {
+  C: 'C',
+  'B#': 'C',
+  'C#': 'Db',
+  Db: 'Db',
+  D: 'D',
+  'D#': 'Eb',
+  Eb: 'Eb',
+  E: 'E',
+  Fb: 'E',
+  F: 'F',
+  'E#': 'F',
+  'F#': 'Gb',
+  Gb: 'Gb',
+  G: 'G',
+  'G#': 'Ab',
+  Ab: 'Ab',
+  A: 'A',
+  'A#': 'Bb',
+  Bb: 'Bb',
+  B: 'B',
+  Cb: 'B',
+};
+
+const METADATA_DIRECTIVE_KEYS = new Set([
+  'title',
+  't',
+  'subtitle',
+  'st',
+  'artist',
+  'a',
+  'key',
+  'tempo',
+  'bpm',
+  'time',
+  'capo',
+]);
+
+const SECTION_HEADER_KEYWORD_REGEX =
+  /^(intro|verse(?:\s*\d+)?|pre-?\s*chorus(?:\s*\d+)?|post-?\s*chorus(?:\s*\d+)?|chorus(?:\s*\d+)?|refrain(?:\s*\d+)?|bridge(?:\s*\d+)?|tag(?:\s*\d+)?|outro(?:\s*\d+)?|interlude(?:\s*\d+)?|instrumental(?:\s*\d+)?|ending(?:\s*\d+)?|vamp(?:\s*\d+)?|turnaround(?:\s*\d+)?|turn(?:\s*\d+)?|coda(?:\s*\d+)?|solo(?:\s*\d+)?|breakdown(?:\s*\d+)?|last(?:\s+(?:\d+|line|chorus|bridge|verse))?)(?:\s*:)?(?:\s*\(([^)]{1,40})\))?\s*$/i;
+
+function isChordSymbol(token: string): boolean {
+  const clean = token.trim();
+  return CHORD_TOKEN_REGEX.test(clean) || /^N\.?C\.?$/i.test(clean);
+}
+
+function lineHasValidBracketedChords(line: string): boolean {
+  const matches = line.matchAll(/\[([^\]]+)\]/g);
+  for (const m of matches) {
+    if (isChordSymbol(m[1])) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function normalizeKeyToAllKeys(rawKey: string): string | undefined {
+  const match = /^([A-Ga-g])([#b]?)(?:m|maj|min)?$/i.exec(rawKey.trim());
+  if (!match) return undefined;
+  const normalized = `${match[1].toUpperCase()}${match[2]}`;
+  return KEY_TO_ALL_KEYS_MAP[normalized];
+}
+
+function isChordProDirectiveLine(line: string): boolean {
+  return /^\{[a-z_]+(?:\s*:[^}]*)?\}$/i.test(line.trim());
+}
+
+/**
+ * Parses a metadata header line such as "[D, 71 bpm, 4/4]" or "Key: D | 71 bpm | 4/4".
+ */
+function parseMetadataLine(line: string): DetectedSongMetadata | null {
   const trimmed = line.trim();
-  if (!trimmed) {
+  if (!trimmed || isChordProDirectiveLine(trimmed)) return null;
+
+  let inner = '';
+  const bracketed = /^\[([^\]]+)\]$/.exec(trimmed);
+  const parened = /^\(([^)]+)\)$/.exec(trimmed);
+  if (bracketed) {
+    inner = bracketed[1].trim();
+  } else if (parened) {
+    inner = parened[1].trim();
+  } else if (/^(?:key|tempo|bpm|time)\s*:/i.test(trimmed)) {
+    inner = trimmed;
+  } else {
     return null;
   }
 
-  for (const pattern of SECTION_HEADER_PATTERNS) {
-    const match = pattern.exec(trimmed);
-    if (match) {
-      return match[1].trim();
+  const hasSeparatorOrMetric =
+    inner.includes(',') ||
+    inner.includes('|') ||
+    /\bbpm\b/i.test(inner) ||
+    /\b\d{1,2}\s*\/\s*\d{1,2}\b/.test(inner);
+  if (!hasSeparatorOrMetric) {
+    return null;
+  }
+
+  const result: DetectedSongMetadata = {};
+  const parts = inner
+    .split(/[,|]+/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+
+  for (const part of parts) {
+    const bpmMatch = /^(?:tempo\s*:\s*|bpm\s*:\s*)?(\d{2,3})\s*(?:bpm)?$/i.exec(part);
+    if (bpmMatch && (/bpm|tempo/i.test(part) || parts.length >= 2)) {
+      const n = Number(bpmMatch[1]);
+      if (n >= 20 && n <= 300) {
+        result.tempoBpm = n;
+        continue;
+      }
+    }
+
+    const timeMatch = /^(?:time\s*:\s*)?(\d{1,2}\/\d{1,2})$/i.exec(part);
+    if (timeMatch) {
+      result.timeSignature = timeMatch[1];
+      continue;
+    }
+
+    const keyPrefixMatch = /^key\s*:\s*(.+)$/i.exec(part);
+    const keyCandidate = keyPrefixMatch ? keyPrefixMatch[1].trim() : part;
+    const normalizedKey = normalizeKeyToAllKeys(keyCandidate);
+    if (normalizedKey) {
+      result.key = normalizedKey;
     }
   }
 
-  // Also accept generic "Label:" line when short and has no chord brackets
-  const colonMatch = /^([A-Za-z][A-Za-z0-9\s-]{1,24}):\s*$/.exec(trimmed);
+  if (
+    result.key === undefined &&
+    result.tempoBpm === undefined &&
+    result.timeSignature === undefined
+  ) {
+    return null;
+  }
+  return result;
+}
+
+function extractSectionHeader(line: string): string | null {
+  const trimmed = line.trim();
+  if (!trimmed || isChordProDirectiveLine(trimmed)) {
+    return null;
+  }
+  if (parseMetadataLine(trimmed)) {
+    return null;
+  }
+
+  const bracketMatch = /^\[([^\]]+)\]\s*$/.exec(trimmed);
+  if (bracketMatch) {
+    const inner = bracketMatch[1].trim();
+    if (inner && !isChordSymbol(inner)) {
+      return inner;
+    }
+    return null;
+  }
+
+  const keywordMatch = SECTION_HEADER_KEYWORD_REGEX.exec(trimmed);
+  if (keywordMatch) {
+    const base = keywordMatch[1].trim();
+    const note = keywordMatch[2]?.trim();
+    return note ? `${base} (${note})` : base;
+  }
+
+  // Also accept generic "Label:" or "Label: (Note)" line when short and not metadata
+  const colonMatch = /^([A-Za-z][A-Za-z0-9\s-]{1,24}):(?:\s*\(([^)]{1,40})\))?\s*$/.exec(trimmed);
   if (colonMatch) {
-    return colonMatch[1].trim();
+    const base = colonMatch[1].trim();
+    if (METADATA_DIRECTIVE_KEYS.has(base.toLowerCase())) {
+      return null;
+    }
+    const note = colonMatch[2]?.trim();
+    return note ? `${base} (${note})` : base;
   }
 
   return null;
 }
 
-const CHORD_TOKEN_REGEX =
-  /^[A-G][#b]?(?:maj|min|m|dim|aug|sus|add|M)?\d*(?:(?:sus|add|dim|aug|maj|#|\+|b|-)\d*)*(?:\/[A-G][#b]?)?$/;
+function isMusicalCueParen(inner: string): boolean {
+  const clean = inner.trim();
+  if (!clean || clean.length > 32) return false;
+  if (/^(?:\d+x|x\d+)$/i.test(clean)) return true;
+
+  // Allow chords/separators inside parens like (G - A) or (D/F#)
+  const subTokens = tokenizeOutsideProgression(clean);
+  if (subTokens.length > 0 && subTokens.every((t) => t.kind !== 'unknown')) {
+    return subTokens.some((t) => t.kind === 'chord');
+  }
+
+  // Short cue phrases like (Break), (Free Worship), (Build), (Tag 2x)
+  const words = clean.split(/\s+/);
+  return words.length <= 4 && /^[A-Za-z0-9\s/+#-]+$/.test(clean);
+}
+
+type RawProgressionPart =
+  | { kind: 'chord' | 'separator' | 'bar' | 'repeat' | 'unknown'; text: string };
+
+function tokenizeOutsideProgression(segment: string): RawProgressionPart[] {
+  const parts: RawProgressionPart[] = [];
+  const regex = /(\|+)|(-+|–+|—+|•+|·+|→|->|,)|([^\s|,\-–—•·→]+(?:\s*->\s*[^\s|,\-–—•·→]+)*)/g;
+  // Wait: handle compact chord-dash-chord like "G-D-Bm-D/F#" cleanly:
+  // If we split on whitespace, bars, and dash/arrow separators (except hyphen inside chord suffixes? Chords rarely have unspaced dash between root & chord, whereas "G-D-Bm-D/F#" uses hyphens between chords!).
+  // Use a cleaner character-class scanner that keeps "/" inside slash chords:
+  const scanner = /\||[-–—]+|•|·|→|->|,|[^\s|,–—•·→-]+/g;
+  void regex;
+  let m = scanner.exec(segment);
+  while (m !== null) {
+    const tok = m[0].trim();
+    if (tok) {
+      if (/^\|+$/.test(tok)) {
+        parts.push({ kind: 'bar', text: tok });
+      } else if (/^(?:[-–—]+|•|·|→|->|,)$/.test(tok)) {
+        parts.push({ kind: 'separator', text: tok });
+      } else if (/^(?:\d+x|x\d+)$/i.test(tok)) {
+        parts.push({ kind: 'repeat', text: tok });
+      } else if (isChordSymbol(tok)) {
+        parts.push({ kind: 'chord', text: tok });
+      } else {
+        parts.push({ kind: 'unknown', text: tok });
+      }
+    }
+    m = scanner.exec(segment);
+  }
+  return parts;
+}
 
 function isLikelyChordLine(line: string): boolean {
   const trimmed = line.trim();
-  if (!trimmed || trimmed.includes('[')) {
+  if (!trimmed || trimmed.includes('{') || trimmed.includes('[')) {
     return false;
   }
-  const tokens = trimmed
-    .split(/\s+/)
-    .map((t) => t.replace(/[|()]/g, ''))
-    .filter(Boolean);
-  if (tokens.length === 0) {
+  if (extractSectionHeader(trimmed) || parseMetadataLine(trimmed)) {
     return false;
   }
-  const chordHits = tokens.filter((t) => CHORD_TOKEN_REGEX.test(t));
-  return chordHits.length === tokens.length;
+
+  const parenMatches = Array.from(trimmed.matchAll(/\(([^)]*)\)/g));
+  for (const pm of parenMatches) {
+    if (!isMusicalCueParen(pm[1])) {
+      return false;
+    }
+  }
+
+  const outside = trimmed.replace(/\([^)]*\)/g, ' ');
+  const parts = tokenizeOutsideProgression(outside);
+  if (parts.length === 0) {
+    return false;
+  }
+
+  let chordCount = 0;
+  for (const part of parts) {
+    if (part.kind === 'unknown') {
+      return false;
+    }
+    if (part.kind === 'chord') {
+      chordCount += 1;
+    }
+  }
+  return chordCount >= 1;
+}
+
+function hasProgressionSyntax(line: string): boolean {
+  const trimmed = line.trim();
+  if (/\|/.test(trimmed)) return true;
+  if (/(?:^|\s)[-–—•·→]+(?:\s|$)|[A-G][#b]?m?[-–—][A-G]/i.test(trimmed)) return true;
+  if (/\b(?:\d+x|x\d+)\b/i.test(trimmed)) return true;
+  if (/\([^)]+\)/.test(trimmed)) return true;
+  return false;
+}
+
+function convertChordProgressionLineToChordPro(line: string): string {
+  const trimmed = line.trim();
+  if (!trimmed) return '';
+
+  // Tokenize keeping whitespace, parens, bars, separators, repeat markers, and chords
+  const scanner = /\(([^)]*)\)|\|+|[-–—]+|•|·|→|->|,|\s+|[^\s|(),–—•·→-]+/g;
+  const out: string[] = [];
+  let m = scanner.exec(trimmed);
+  while (m !== null) {
+    const full = m[0];
+    if (m[1] !== undefined) {
+      const inner = m[1].trim();
+      const subParts = tokenizeOutsideProgression(inner);
+      if (
+        subParts.length > 0 &&
+        subParts.every((p) => p.kind !== 'unknown') &&
+        subParts.some((p) => p.kind === 'chord')
+      ) {
+        const innerConverted = convertChordProgressionLineToChordPro(inner);
+        out.push(`(${innerConverted})`);
+      } else {
+        out.push(`(${inner})`);
+      }
+    } else if (/^\s+$/.test(full)) {
+      out.push(full);
+    } else if (/^(?:\|+|\-+|[–—]+|•|·|→|->|,|\d+x|x\d+)$/i.test(full)) {
+      out.push(full);
+    } else if (isChordSymbol(full)) {
+      out.push(`[${full}]`);
+    } else {
+      out.push(full);
+    }
+    m = scanner.exec(trimmed);
+  }
+  return out.join('').trim();
+}
+
+function detectLeadingMetadataBlock(rawLines: string[]): {
+  metadata: DetectedSongMetadata;
+  bodyStartIndex: number;
+} {
+  const metadata: DetectedSongMetadata = {};
+  const nonEmptyTop: Array<{ index: number; line: string }> = [];
+
+  for (let idx = 0; idx < rawLines.length && nonEmptyTop.length < 5; idx += 1) {
+    const trimmed = rawLines[idx].trim();
+    if (!trimmed) continue;
+
+    // Also inspect existing ChordPro metadata directives
+    const dirMatch = /^\{([a-z_]+)\s*:\s*([^}]+)\}$/i.exec(trimmed);
+    if (dirMatch) {
+      const keyName = dirMatch[1].toLowerCase();
+      const val = dirMatch[2].trim();
+      if ((keyName === 'title' || keyName === 't') && !metadata.title) metadata.title = val;
+      if ((keyName === 'artist' || keyName === 'a') && !metadata.artist) metadata.artist = val;
+      if (keyName === 'key' && !metadata.key) metadata.key = normalizeKeyToAllKeys(val) ?? val;
+      if ((keyName === 'tempo' || keyName === 'bpm') && !metadata.tempoBpm) {
+        const n = Number(val);
+        if (Number.isFinite(n) && n >= 20 && n <= 300) metadata.tempoBpm = Math.round(n);
+      }
+      if (keyName === 'time' && !metadata.timeSignature) metadata.timeSignature = val;
+      continue;
+    }
+
+    if (extractSectionHeader(trimmed) || isLikelyChordLine(trimmed) || lineHasValidBracketedChords(trimmed)) {
+      break;
+    }
+
+    const parsedMeta = parseMetadataLine(trimmed);
+    if (parsedMeta) {
+      if (parsedMeta.key) metadata.key = parsedMeta.key;
+      if (parsedMeta.tempoBpm) metadata.tempoBpm = parsedMeta.tempoBpm;
+      if (parsedMeta.timeSignature) metadata.timeSignature = parsedMeta.timeSignature;
+
+      if (nonEmptyTop.length >= 1 && !metadata.title) {
+        metadata.title = nonEmptyTop[0].line;
+      }
+      if (nonEmptyTop.length >= 2 && !metadata.artist) {
+        metadata.artist = nonEmptyTop[1].line;
+      }
+      return { metadata, bodyStartIndex: idx + 1 };
+    }
+
+    nonEmptyTop.push({ index: idx, line: trimmed });
+  }
+
+  return { metadata, bodyStartIndex: 0 };
+}
+
+/**
+ * Extracts optional Title, Artist, Key, Tempo BPM, and Time Signature from a pasted chord chart.
+ */
+export function extractSongMetadataFromText(rawText: string): DetectedSongMetadata {
+  const normalized = rawText.replace(/\r\n/g, '\n').trim();
+  if (!normalized) return {};
+  return detectLeadingMetadataBlock(normalized.split('\n')).metadata;
 }
 
 function mergeChordsOverLyricsLine(chordLine: string, lyricLine: string): string {
@@ -369,8 +704,8 @@ function mergeChordsOverLyricsLine(chordLine: string, lyricLine: string): string
   const tokenRegex = /\S+/g;
   let m: RegExpExecArray | null = tokenRegex.exec(chordLine);
   while (m !== null) {
-    const cleaned = m[0].replace(/[()]/g, '');
-    if (cleaned && CHORD_TOKEN_REGEX.test(cleaned)) {
+    const cleaned = m[0].replace(/[()|]/g, '');
+    if (cleaned && isChordSymbol(cleaned)) {
       matches.push({ index: m.index, chord: cleaned });
     }
     m = tokenRegex.exec(chordLine);
@@ -395,8 +730,8 @@ function mergeChordsOverLyricsLine(chordLine: string, lyricLine: string): string
 }
 
 /**
- * Converts pasted Chords-Over-Lyrics (e.g. Ultimate Guitar / WorshipTogether) or semi-structured
- * chord sheets into normalized ChordPro syntax.
+ * Converts pasted Chords-Over-Lyrics, GC-style chord progressions, or semi-structured chord sheets
+ * into normalized ChordPro syntax.
  */
 export function autoConvertToChordPro(rawText: string): string {
   const normalized = rawText.replace(/\r\n/g, '\n').trim();
@@ -404,29 +739,51 @@ export function autoConvertToChordPro(rawText: string): string {
     return '';
   }
 
-  // If already primarily ChordPro (contains inline [Chord] tags or {directives}), normalize section headers only
-  const hasInlineChords = /\[[A-G][#b]?[^\]]*\]/.test(normalized);
-  const hasDirectives = /\{[a-z_]+:[^}]+\}/i.test(normalized);
-
   const lines = normalized.split('\n');
-  if (hasInlineChords || hasDirectives) {
-    return lines
-      .map((line) => {
-        const header = extractSectionHeader(line);
-        if (header) {
-          return `{comment: ${header}}`;
-        }
-        return line;
-      })
-      .join('\n');
+  const { metadata, bodyStartIndex } = detectLeadingMetadataBlock(lines);
+  const outLines: string[] = [];
+
+  if (bodyStartIndex > 0) {
+    if (metadata.title) outLines.push(`{title: ${metadata.title}}`);
+    if (metadata.artist) outLines.push(`{artist: ${metadata.artist}}`);
+    if (metadata.key) outLines.push(`{key: ${metadata.key}}`);
+    if (metadata.tempoBpm) outLines.push(`{tempo: ${metadata.tempoBpm}}`);
+    if (metadata.timeSignature) outLines.push(`{time: ${metadata.timeSignature}}`);
+    outLines.push('');
   }
 
-  // Convert Chords-Over-Lyrics line-by-line (also cross-checked with ChordSheetJS ChordsOverWordsParser fallback)
-  const outLines: string[] = [];
-  let i = 0;
-
+  let i = bodyStartIndex;
   while (i < lines.length) {
     const current = lines[i];
+    const trimmed = current.trim();
+
+    if (!trimmed) {
+      outLines.push('');
+      i += 1;
+      continue;
+    }
+
+    if (isChordProDirectiveLine(trimmed)) {
+      outLines.push(trimmed);
+      i += 1;
+      continue;
+    }
+
+    if (lineHasValidBracketedChords(current)) {
+      outLines.push(current);
+      i += 1;
+      continue;
+    }
+
+    const standaloneMeta = parseMetadataLine(trimmed);
+    if (standaloneMeta) {
+      if (standaloneMeta.key) outLines.push(`{key: ${standaloneMeta.key}}`);
+      if (standaloneMeta.tempoBpm) outLines.push(`{tempo: ${standaloneMeta.tempoBpm}}`);
+      if (standaloneMeta.timeSignature) outLines.push(`{time: ${standaloneMeta.timeSignature}}`);
+      i += 1;
+      continue;
+    }
+
     const header = extractSectionHeader(current);
     if (header) {
       outLines.push(`{comment: ${header}}`);
@@ -436,23 +793,23 @@ export function autoConvertToChordPro(rawText: string): string {
 
     if (isLikelyChordLine(current)) {
       const next = i + 1 < lines.length ? lines[i + 1] : '';
-      const nextIsSection = Boolean(extractSectionHeader(next));
-      if (next && next.trim().length > 0 && !isLikelyChordLine(next) && !nextIsSection) {
+      const nextTrimmed = next.trim();
+      const canMergeOverLyrics =
+        !hasProgressionSyntax(current) &&
+        nextTrimmed.length > 0 &&
+        !isChordProDirectiveLine(nextTrimmed) &&
+        !lineHasValidBracketedChords(next) &&
+        !extractSectionHeader(next) &&
+        !parseMetadataLine(next) &&
+        !isLikelyChordLine(next);
+
+      if (canMergeOverLyrics) {
         outLines.push(mergeChordsOverLyricsLine(current, next));
         i += 2;
         continue;
       }
 
-      // Instrumental chord-only line
-      const inlineChords = current
-        .trim()
-        .split(/\s+/)
-        .map((tok) => {
-          const clean = tok.replace(/[()]/g, '');
-          return CHORD_TOKEN_REGEX.test(clean) ? `[${clean}]` : tok;
-        })
-        .join(' ');
-      outLines.push(inlineChords);
+      outLines.push(convertChordProgressionLineToChordPro(current));
       i += 1;
       continue;
     }
@@ -461,12 +818,14 @@ export function autoConvertToChordPro(rawText: string): string {
     i += 1;
   }
 
-  const converted = outLines.join('\n').trim();
+  const converted = outLines
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
   if (converted) {
     return converted;
   }
 
-  // Fallback to ChordSheetJS ChordsOverWordsParser + ChordProFormatter
   try {
     const parsed = new ChordsOverWordsParser().parse(normalized);
     return new ChordProFormatter().format(parsed).trim();
@@ -482,9 +841,48 @@ function classifySectionType(label: string): ParsedSection['type'] {
   if (lower.includes('verse')) return 'verse';
   if (lower.includes('bridge')) return 'bridge';
   if (lower.includes('intro')) return 'intro';
-  if (lower.includes('outro') || lower.includes('ending')) return 'outro';
-  if (lower.includes('tag') || lower.includes('vamp')) return 'tag';
+  if (lower.includes('outro') || lower.includes('ending') || lower.includes('coda')) return 'outro';
+  if (lower.includes('tag') || lower.includes('vamp') || /\blast\b/.test(lower)) return 'tag';
   return 'section';
+}
+
+function isProgressionAnnotationText(text: string, lineHasChords: boolean): boolean {
+  const trimmed = text.trim();
+  if (!trimmed) return true;
+  if (!lineHasChords) return false;
+
+  const stripped = trimmed
+    .replace(/\([^()]{1,36}\)/g, '')
+    .replace(/\b(?:\d+x|x\d+)\b/gi, '')
+    .replace(/[|()\-–—/,•·→>\s]/g, '');
+  return stripped.length === 0;
+}
+
+function buildProgressionTokens(items: ChordLyricItem[]): ProgressionToken[] {
+  const tokens: ProgressionToken[] = [];
+  const textScanner = /\([^)]{1,40}\)|\|+|[-–—•·→>]+|\b(?:\d+x|x\d+)\b/gi;
+
+  for (const item of items) {
+    if (item.chord) {
+      tokens.push({ kind: 'chord', text: item.chord });
+    }
+    if (item.lyrics) {
+      let m = textScanner.exec(item.lyrics);
+      while (m !== null) {
+        const tok = m[0].trim();
+        if (tok.startsWith('(') || /^(?:\d+x|x\d+)$/i.test(tok)) {
+          tokens.push({ kind: 'cue', text: tok });
+        } else if (/^\|+$/.test(tok)) {
+          tokens.push({ kind: 'bar', text: tok });
+        } else if (/^[-–—•·→>]+$/.test(tok)) {
+          tokens.push({ kind: 'separator', text: tok });
+        }
+        m = textScanner.exec(item.lyrics);
+      }
+      textScanner.lastIndex = 0;
+    }
+  }
+  return tokens;
 }
 
 function slugifyLabel(label: string): string {
@@ -536,7 +934,12 @@ export function parseChordProToSections(
     return [];
   }
 
-  const song = new ChordProParser().parse(trimmed);
+  const normalizedContent = autoConvertToChordPro(trimmed);
+  if (!normalizedContent) {
+    return [];
+  }
+
+  const song = new ChordProParser().parse(normalizedContent);
   const sections: ParsedSection[] = [];
   const usedSlugs = new Map<string, number>();
 
@@ -605,25 +1008,29 @@ export function parseChordProToSections(
         continue;
       }
 
-      const hasLyrics = items.some((it) => it.lyrics.trim().length > 0);
       const hasChords = items.some((it) => it.chord.length > 0);
-      if (!hasLyrics && !hasChords) {
+      const hasRawLyrics = items.some((it) => it.lyrics.trim().length > 0);
+      if (!hasRawLyrics && !hasChords) {
         continue;
       }
 
+      const hasSungLyrics = items.some((it) => !isProgressionAnnotationText(it.lyrics, hasChords));
+      const isChordOnly = hasChords && !hasSungLyrics;
+
       ensureSection().lines.push({
         items,
-        isChordOnly: !hasLyrics && hasChords,
+        isChordOnly,
+        progressionTokens: isChordOnly ? buildProgressionTokens(items) : undefined,
       });
     }
   }
 
-  return sections.filter((s) => s.lines.length > 0 || sections.length === 1);
+  return sections;
 }
 
 /**
- * Transposes every inline `[Chord]` tag inside a raw ChordPro string from `fromKey` to `toKey`,
- * leaving directives like `{comment: ...}` untouched.
+ * Transposes every inline `[Chord]` tag inside a ChordPro (or GC-formatted) chart from `fromKey`
+ * to `toKey`, leaving directives like `{comment: ...}` untouched.
  */
 export function transposeChordProText(
   content: string,
@@ -632,13 +1039,14 @@ export function transposeChordProText(
   accidentalPref: AccidentalPref = 'auto',
 ): string {
   const shift = semitonesBetweenKeys(fromKey, toKey);
+  const prepared = autoConvertToChordPro(content);
   if (shift === 0 && accidentalPref === 'auto') {
-    return content;
+    return prepared;
   }
   const preferFlats = resolvePreferFlats(toKey, accidentalPref);
-  return content.replace(/\[([^\]]+)\]/g, (_full, inner: string) => {
+  return prepared.replace(/\[([^\]]+)\]/g, (_full, inner: string) => {
     const trimmed = inner.trim();
-    if (!CHORD_TOKEN_REGEX.test(trimmed)) {
+    if (!isChordSymbol(trimmed)) {
       return `[${inner}]`;
     }
     return `[${transposeChord(trimmed, shift, preferFlats)}]`;

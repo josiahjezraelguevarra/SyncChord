@@ -1,12 +1,19 @@
 import { useMemo } from 'react';
 import { Sparkles } from 'lucide-react';
-import { autoConvertToChordPro, parseChordProToSections } from '../../lib/chordEngine';
+import {
+  autoConvertToChordPro,
+  extractSongMetadataFromText,
+  parseChordProToSections,
+  type DetectedSongMetadata,
+} from '../../lib/chordEngine';
+import { ProgressionRow } from '../stage/ChordSheetViewer';
 
 interface RawChordProEditorProps {
   value: string;
   originalKey: string;
   previewKey: string;
   onChange: (nextChordPro: string) => void;
+  onMetadataDetected?: (meta: DetectedSongMetadata) => void;
 }
 
 export function RawChordProEditor({
@@ -14,6 +21,7 @@ export function RawChordProEditor({
   originalKey,
   previewKey,
   onChange,
+  onMetadataDetected,
 }: RawChordProEditorProps) {
   const sections = useMemo(
     () =>
@@ -48,7 +56,16 @@ export function RawChordProEditor({
 
           <button
             type="button"
-            onClick={() => onChange(autoConvertToChordPro(value))}
+            onClick={() => {
+              const meta = extractSongMetadataFromText(value);
+              onChange(autoConvertToChordPro(value));
+              if (
+                onMetadataDetected &&
+                (meta.title || meta.artist || meta.key || meta.tempoBpm || meta.timeSignature)
+              ) {
+                onMetadataDetected(meta);
+              }
+            }}
             className="inline-flex items-center gap-1.5 rounded-lg border border-amber-500/35 bg-amber-500/10 px-3 py-1 text-xs font-semibold text-amber-200 hover:bg-amber-500/20"
           >
             <Sparkles className="h-3.5 w-3.5" />
@@ -90,22 +107,30 @@ export function RawChordProEditor({
                 <h3 className="inline-block rounded bg-amber-500/15 px-2 py-0.5 text-xs font-bold uppercase tracking-wider text-amber-300">
                   {section.label}
                 </h3>
-                <div className="space-y-1.5">
-                  {section.lines.map((line, lineIdx) => (
-                    <div key={lineIdx} className="flex flex-wrap items-end">
-                      {line.items.map((item, itemIdx) => (
-                        <span key={itemIdx} className="inline-flex flex-col pr-1">
-                          <span className="min-h-[16px] font-mono text-xs font-bold text-amber-400">
-                            {item.chord || '\u00A0'}
-                          </span>
-                          <span className="whitespace-pre text-sm text-zinc-100">
-                            {item.lyrics || (line.isChordOnly ? ' ' : '')}
-                          </span>
-                        </span>
-                      ))}
-                    </div>
-                  ))}
-                </div>
+                {section.lines.length === 0 ? (
+                  <p className="text-xs italic text-zinc-500">Repeat section</p>
+                ) : (
+                  <div className="space-y-1.5">
+                    {section.lines.map((line, lineIdx) =>
+                      line.isChordOnly && line.progressionTokens?.length ? (
+                        <ProgressionRow key={lineIdx} tokens={line.progressionTokens} />
+                      ) : (
+                        <div key={lineIdx} className="flex flex-wrap items-end">
+                          {line.items.map((item, itemIdx) => (
+                            <span key={itemIdx} className="inline-flex flex-col pr-1">
+                              <span className="min-h-[16px] font-mono text-xs font-bold text-amber-400">
+                                {item.chord || '\u00A0'}
+                              </span>
+                              <span className="whitespace-pre text-sm text-zinc-100">
+                                {item.lyrics || (line.isChordOnly ? ' ' : '')}
+                              </span>
+                            </span>
+                          ))}
+                        </div>
+                      ),
+                    )}
+                  </div>
+                )}
               </div>
             ))}
           </div>

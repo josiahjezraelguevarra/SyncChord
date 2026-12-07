@@ -1,11 +1,17 @@
 import { useMemo, useState } from 'react';
 import { ClipboardPaste, Plus, Trash2, X } from 'lucide-react';
-import { autoConvertToChordPro, getSmartChordsForKey } from '../../lib/chordEngine';
+import {
+  autoConvertToChordPro,
+  extractSongMetadataFromText,
+  getSmartChordsForKey,
+  type DetectedSongMetadata,
+} from '../../lib/chordEngine';
 
 interface TapToDropEditorProps {
   value: string;
   originalKey: string;
   onChange: (nextChordPro: string) => void;
+  onMetadataDetected?: (meta: DetectedSongMetadata) => void;
 }
 
 interface WordSlot {
@@ -65,6 +71,9 @@ function parseEditableLines(content: string): EditableLine[] {
         slots: [],
       };
     }
+    if (/^\{[a-z_]+\s*:[^}]*\}$/i.test(trimmed)) {
+      return { lineIndex, kind: 'blank', slots: [] };
+    }
     return {
       lineIndex,
       kind: 'lyric',
@@ -73,7 +82,12 @@ function parseEditableLines(content: string): EditableLine[] {
   });
 }
 
-export function TapToDropEditor({ value, originalKey, onChange }: TapToDropEditorProps) {
+export function TapToDropEditor({
+  value,
+  originalKey,
+  onChange,
+  onMetadataDetected,
+}: TapToDropEditorProps) {
   const [selectedTarget, setSelectedTarget] = useState<{
     lineIndex: number;
     slotIndex: number;
@@ -118,8 +132,15 @@ export function TapToDropEditor({ value, originalKey, onChange }: TapToDropEdito
       setShowPasteBox(false);
       return;
     }
+    const meta = extractSongMetadataFromText(pasteDraft);
     const converted = autoConvertToChordPro(pasteDraft);
     onChange(value.trim() ? `${value.trimEnd()}\n\n${converted}` : converted);
+    if (
+      onMetadataDetected &&
+      (meta.title || meta.artist || meta.key || meta.tempoBpm || meta.timeSignature)
+    ) {
+      onMetadataDetected(meta);
+    }
     setPasteDraft('');
     setShowPasteBox(false);
   }

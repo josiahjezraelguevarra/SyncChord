@@ -6,7 +6,7 @@ import { TapToDropEditor } from '../components/editor/TapToDropEditor';
 import { SelectField } from '../components/ui/SelectField';
 import { db } from '../db/dexie';
 import { saveSongLocalFirst } from '../lib/api';
-import { ALL_KEYS } from '../lib/chordEngine';
+import { ALL_KEYS, type DetectedSongMetadata } from '../lib/chordEngine';
 import { getStageName } from '../lib/deviceIdentity';
 import { VERSION_PRESETS } from '../lib/songGrouping';
 
@@ -144,6 +144,22 @@ export function SongEditorPage() {
         Loading song editor...
       </main>
     );
+  }
+
+  function handleMetadataDetected(meta: DetectedSongMetadata) {
+    if (meta.title && !title.trim()) {
+      setTitle(meta.title);
+    }
+    if (meta.artist && !artist.trim()) {
+      setArtist(meta.artist);
+    }
+    if (meta.key && ALL_KEYS.includes(meta.key as (typeof ALL_KEYS)[number])) {
+      setOriginalKey(meta.key);
+      setPreviewKey(meta.key);
+    }
+    if (meta.tempoBpm) {
+      setTempoBpm(meta.tempoBpm);
+    }
   }
 
   return (
@@ -366,6 +382,7 @@ export function SongEditorPage() {
             value={chordproContent}
             originalKey={originalKey}
             onChange={setChordproContent}
+            onMetadataDetected={handleMetadataDetected}
           />
         ) : (
           <RawChordProEditor
@@ -373,6 +390,7 @@ export function SongEditorPage() {
             originalKey={originalKey}
             previewKey={previewKey}
             onChange={setChordproContent}
+            onMetadataDetected={handleMetadataDetected}
           />
         )}
       </form>

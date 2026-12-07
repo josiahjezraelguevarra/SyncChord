@@ -1,7 +1,7 @@
 import { createRef } from 'react';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import type { ParsedSection } from '../../../lib/chordEngine';
+import { parseChordProToSections, type ParsedSection } from '../../../lib/chordEngine';
 import { ChordSheetViewer } from '../ChordSheetViewer';
 
 const SAMPLE_SECTIONS: ParsedSection[] = [
@@ -107,5 +107,57 @@ describe('ChordSheetViewer displayMode', () => {
     expect(screen.queryByText(/Amazing/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/Praise the Lord forevermore/i)).not.toBeInTheDocument();
     expect(screen.getByText('No chords in this section')).toBeInTheDocument();
+  });
+
+  it('distinguishes GC chord progressions from sung lyrics across lyrics and chords modes', () => {
+    const rawMixedChart = [
+      'Intro:',
+      'G - A - Bm - |D/F#| (2x)',
+      '',
+      '[Verse]',
+      '',
+      'Chorus:',
+      '[G]All honor and [D]praise',
+    ].join('\n');
+
+    const sections = parseChordProToSections(rawMixedChart, { fromKey: 'D', toKey: 'E' });
+
+    const { rerender } = render(
+      <ChordSheetViewer
+        sections={sections}
+        activeSectionId="intro"
+        fontSize={18}
+        columns={1}
+        theme="dark"
+        displayMode="lyrics"
+        onSelectSection={() => {}}
+        scrollContainerRef={createRef<HTMLDivElement>()}
+      />,
+    );
+
+    // Lyrics mode hides progression chords, dashes, bars, and (2x), labeling Intro as Instrumental and [Verse] as Repeat section
+    expect(screen.getByText('Instrumental')).toBeInTheDocument();
+    expect(screen.getByText('Repeat section')).toBeInTheDocument();
+    expect(screen.getByText('All honor and praise')).toBeInTheDocument();
+    expect(screen.queryByText('(2x)')).not.toBeInTheDocument();
+    expect(screen.queryByText('E/G#')).not.toBeInTheDocument();
+
+    rerender(
+      <ChordSheetViewer
+        sections={sections}
+        activeSectionId="intro"
+        fontSize={18}
+        columns={1}
+        theme="dark"
+        displayMode="chords"
+        onSelectSection={() => {}}
+        scrollContainerRef={createRef<HTMLDivElement>()}
+      />,
+    );
+
+    // Chords mode displays transposed progression tokens including (2x) and hides lyrics
+    expect(screen.getByText('E/G#')).toBeInTheDocument();
+    expect(screen.getByText('(2x)')).toBeInTheDocument();
+    expect(screen.queryByText('All honor and praise')).not.toBeInTheDocument();
   });
 });
