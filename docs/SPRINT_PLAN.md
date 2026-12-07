@@ -62,8 +62,8 @@ This document tracks implementation progress across all 6 vertical-slice sprints
 ## Sprint 6 — Live Stage Performance View, Musician Polish & Production Hardening
 **Goal:** Distraction-free live performance screen with local overrides (Capo, NNS, Lock View), section jumping, Screen Wake Lock, auto-scroll, and production PWA + Cloudflare verification.
 
-- [ ] **SC-601:** Chord Sheet Viewer (`src/components/stage/ChordSheetViewer.tsx`)
-- [ ] **SC-602:** Key Transpose & Local Override Bar (`src/components/stage/KeyTransposeBar.tsx`)
-- [ ] **SC-603:** Wake Lock & Smooth Auto-Scroll Hooks (`src/hooks/useWakeLock.ts`, `src/hooks/useAutoScroll.ts`)
-- [ ] **SC-604:** Live Stage Page (`src/pages/LiveStagePage.tsx`)
-- [ ] **SC-605:** Final Vitest suite (`src/components/stage/__tests__/`, `src/hooks/__tests__/`), production `npm run build`, offline PWA reload check, and Cloudflare `wrangler` validation
+- [x] **SC-601:** Chord Sheet Viewer (`src/components/stage/ChordSheetViewer.tsx`)
+- [x] **SC-602:** Key Transpose & Local Override Bar (`src/components/stage/KeyTransposeBar.tsx`)
+- [x] **SC-603:** Wake Lock & Smooth Auto-Scroll Hooks (`src/hooks/useWakeLock.ts`, `src/hooks/useAutoScroll.ts`)
+- [x] **SC-604:** Live Stage Page (`src/pages/LiveStagePage.tsx`)
+- [x] **SC-605:** Final Vitest suite (`src/components/stage/__tests__/`, `src/hooks/__tests__/`), production `npm run build`, offline PWA reload check, and Cloudflare `wrangler` validation

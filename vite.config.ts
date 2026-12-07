@@ -41,6 +41,18 @@ export default defineConfig({
       },
     }),
   ],
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          react: ['react', 'react-dom', 'react-router-dom'],
+          supabase: ['@supabase/supabase-js'],
+          chordsheet: ['chordsheetjs'],
+          qr: ['qrcode.react', 'html5-qrcode', 'pako'],
+        },
+      },
+    },
+  },
   test: {
     environment: 'jsdom',
     globals: true,
