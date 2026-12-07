@@ -403,6 +403,7 @@ export function LiveStagePage() {
           onToggleNashville={() => updatePref('showNashville', !prefs.showNashville)}
           onDisplayModeChange={(mode) => updatePref('displayMode', mode)}
           onFontSizeChange={(size) => updatePref('fontSize', size)}
+          onColumnsChange={(cols) => updatePref('columns', cols)}
           onToggleColumns={() => updatePref('columns', prefs.columns === 1 ? 2 : 1)}
           onToggleTheme={() => updatePref('theme', prefs.theme === 'dark' ? 'light' : 'dark')}
         />

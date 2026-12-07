@@ -160,4 +160,38 @@ describe('ChordSheetViewer displayMode', () => {
     expect(screen.getByText('(2x)')).toBeInTheDocument();
     expect(screen.queryByText('All honor and praise')).not.toBeInTheDocument();
   });
+
+  it('switches cleanly between 1-column and 2-column chart layouts', () => {
+    const { container, rerender } = render(
+      <ChordSheetViewer
+        sections={SAMPLE_SECTIONS}
+        activeSectionId="verse-1"
+        fontSize={18}
+        columns={1}
+        theme="dark"
+        onSelectSection={() => {}}
+        scrollContainerRef={createRef<HTMLDivElement>()}
+      />,
+    );
+
+    const grid1 = container.querySelector('[data-columns="1"]');
+    expect(grid1).toBeInTheDocument();
+    expect(grid1?.className).not.toContain('columns-2');
+
+    rerender(
+      <ChordSheetViewer
+        sections={SAMPLE_SECTIONS}
+        activeSectionId="verse-1"
+        fontSize={18}
+        columns={2}
+        theme="dark"
+        onSelectSection={() => {}}
+        scrollContainerRef={createRef<HTMLDivElement>()}
+      />,
+    );
+
+    const grid2 = container.querySelector('[data-columns="2"]');
+    expect(grid2).toBeInTheDocument();
+    expect(grid2?.className).toContain('columns-2');
+  });
 });

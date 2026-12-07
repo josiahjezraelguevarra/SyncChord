@@ -40,6 +40,7 @@ interface KeyTransposeBarProps {
   onToggleNashville: () => void;
   onDisplayModeChange?: (mode: StageDisplayMode) => void;
   onFontSizeChange: (size: number) => void;
+  onColumnsChange?: (columns: 1 | 2) => void;
   onToggleColumns: () => void;
   onToggleTheme: () => void;
 }
@@ -63,6 +64,7 @@ export function KeyTransposeBar({
   onToggleNashville,
   onDisplayModeChange,
   onFontSizeChange,
+  onColumnsChange,
   onToggleColumns,
   onToggleTheme,
 }: KeyTransposeBarProps) {
@@ -92,6 +94,16 @@ export function KeyTransposeBar({
     const nextIdx = ((idx + delta) % 12 + 12) % 12;
     const preferFlats = isFlatKey(ALL_KEYS[nextIdx]);
     onLiveKeyChange(semitoneToNote(nextIdx, preferFlats));
+  }
+
+  function handleSelectColumns(nextCols: 1 | 2) {
+    if (onColumnsChange) {
+      onColumnsChange(nextCols);
+      return;
+    }
+    if (nextCols !== columns) {
+      onToggleColumns();
+    }
   }
 
   return (
@@ -210,6 +222,48 @@ export function KeyTransposeBar({
             ))}
           </div>
 
+          <div
+            role="group"
+            aria-label="Column layout"
+            className={`inline-flex items-center rounded-xl p-0.5 ${
+              isLight
+                ? 'bg-zinc-200 ring-1 ring-zinc-300'
+                : 'bg-zinc-800/90 ring-1 ring-zinc-700/70'
+            }`}
+          >
+            <button
+              type="button"
+              aria-pressed={columns === 1}
+              title="One column layout"
+              onClick={() => handleSelectColumns(1)}
+              className={`inline-flex min-h-[36px] items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold transition sm:min-h-[30px] ${
+                columns === 1
+                  ? 'bg-amber-500 text-zinc-950 shadow-sm'
+                  : isLight
+                    ? 'text-zinc-700 hover:text-zinc-950'
+                    : 'text-zinc-300 hover:text-white'
+              }`}
+            >
+              1 Col
+            </button>
+            <button
+              type="button"
+              aria-pressed={columns === 2}
+              title="Two column layout"
+              onClick={() => handleSelectColumns(2)}
+              className={`inline-flex min-h-[36px] items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold transition sm:min-h-[30px] ${
+                columns === 2
+                  ? 'bg-amber-500 text-zinc-950 shadow-sm'
+                  : isLight
+                    ? 'text-zinc-700 hover:text-zinc-950'
+                    : 'text-zinc-300 hover:text-white'
+              }`}
+            >
+              <Columns2 className="h-3.5 w-3.5" />
+              2 Col
+            </button>
+          </div>
+
           <button
             type="button"
             onClick={onToggleLocalLock}
@@ -304,16 +358,16 @@ export function KeyTransposeBar({
               </div>
             </div>
 
-            {/* Nashville + Columns */}
+            {/* Nashville */}
             <div>
               <span className={`block text-[11px] font-semibold uppercase ${isLight ? 'text-zinc-600' : 'text-zinc-400'}`}>
-                Notation &amp; Layout
+                Notation
               </span>
               <div className="mt-1 flex gap-1.5">
                 <button
                   type="button"
                   onClick={onToggleNashville}
-                  className={`min-h-[40px] flex-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold ${
+                  className={`min-h-[40px] w-full rounded-lg px-2.5 py-1.5 text-xs font-semibold ${
                     showNashville
                       ? 'bg-sky-500 text-zinc-950'
                       : isLight
@@ -322,19 +376,6 @@ export function KeyTransposeBar({
                   }`}
                 >
                   NNS (1-4-5)
-                </button>
-                <button
-                  type="button"
-                  onClick={onToggleColumns}
-                  aria-label="Toggle columns"
-                  className={`inline-flex min-h-[40px] items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-semibold ring-1 ${
-                    isLight
-                      ? 'bg-zinc-100 text-zinc-800 ring-zinc-300'
-                      : 'bg-zinc-900 text-zinc-200 ring-zinc-800'
-                  }`}
-                >
-                  <Columns2 className="h-3.5 w-3.5" />
-                  {columns} Col
                 </button>
               </div>
             </div>

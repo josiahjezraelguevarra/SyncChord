@@ -11,6 +11,7 @@ describe('KeyTransposeBar', () => {
     const onToggleNashville = vi.fn();
     const onToggleLocalLock = vi.fn();
     const onDisplayModeChange = vi.fn();
+    const onColumnsChange = vi.fn();
 
     render(
       <KeyTransposeBar
@@ -32,6 +33,7 @@ describe('KeyTransposeBar', () => {
         onToggleNashville={onToggleNashville}
         onDisplayModeChange={onDisplayModeChange}
         onFontSizeChange={() => {}}
+        onColumnsChange={onColumnsChange}
         onToggleColumns={() => {}}
         onToggleTheme={() => {}}
       />,
@@ -42,6 +44,16 @@ describe('KeyTransposeBar', () => {
     await user.click(screen.getByRole('button', { name: 'Chords' }));
     expect(onDisplayModeChange).toHaveBeenNthCalledWith(1, 'lyrics');
     expect(onDisplayModeChange).toHaveBeenNthCalledWith(2, 'chords');
+
+    // Toggle 1 Col / 2 Col directly on the main bar without emitting live key change
+    const oneColBtn = screen.getByRole('button', { name: '1 Col' });
+    const twoColBtn = screen.getByRole('button', { name: '2 Col' });
+    expect(oneColBtn).toHaveAttribute('aria-pressed', 'true');
+    expect(twoColBtn).toHaveAttribute('aria-pressed', 'false');
+    await user.click(twoColBtn);
+    await user.click(oneColBtn);
+    expect(onColumnsChange).toHaveBeenNthCalledWith(1, 2);
+    expect(onColumnsChange).toHaveBeenNthCalledWith(2, 1);
     expect(onLiveKeyChange).not.toHaveBeenCalled();
 
     // Open Local Override drawer

@@ -6,18 +6,22 @@ import type { StageDisplayMode, StageTheme } from '../../lib/deviceIdentity';
 export function ProgressionRow({
   tokens,
   isLight = false,
+  compact = false,
 }: {
   tokens: ProgressionToken[];
   isLight?: boolean;
+  compact?: boolean;
 }) {
   return (
-    <div className="flex flex-wrap items-center gap-1.5 leading-snug">
+    <div className={`flex flex-wrap items-center leading-snug ${compact ? 'gap-1' : 'gap-1.5'}`}>
       {tokens.map((tok, idx) => {
         if (tok.kind === 'chord') {
           return (
             <span
               key={idx}
-              className={`rounded-lg px-2.5 py-0.5 font-mono text-[0.95em] font-extrabold ${
+              className={`rounded-lg py-0.5 font-mono text-[0.95em] font-extrabold ${
+                compact ? 'px-2' : 'px-2.5'
+              } ${
                 isLight
                   ? 'bg-amber-100/80 text-amber-800'
                   : 'bg-zinc-800/80 text-amber-400 ring-1 ring-zinc-700/70'
@@ -169,8 +173,11 @@ export function ChordSheetViewer({
         }`}
       >
         <div
-          className={`mx-auto max-w-6xl gap-6 ${
-            columns === 2 ? 'columns-1 md:columns-2 md:gap-8' : 'space-y-6'
+          data-columns={columns}
+          className={`mx-auto max-w-6xl ${
+            columns === 2
+              ? 'columns-2 gap-2.5 sm:gap-5 md:gap-8'
+              : 'space-y-4 sm:space-y-6'
           }`}
           style={{ fontSize: `${fontSize}px` }}
         >
@@ -187,7 +194,9 @@ export function ChordSheetViewer({
                   }
                 }}
                 onClick={() => onSelectSection(section.id)}
-                className={`mb-6 break-inside-avoid rounded-2xl border p-4 transition ${
+                className={`min-w-0 break-inside-avoid overflow-hidden rounded-2xl border transition ${
+                  columns === 2 ? 'mb-3 p-2.5 sm:mb-5 sm:p-4' : 'mb-4 p-4 sm:mb-6'
+                } ${
                   isActive
                     ? isLight
                       ? 'border-amber-500 bg-amber-50/70 ring-1 ring-amber-400/40'
@@ -253,13 +262,20 @@ export function ChordSheetViewer({
                       }
                       return chordRows.map((row, lineIdx) =>
                         row.type === 'tokens' ? (
-                          <ProgressionRow key={lineIdx} tokens={row.tokens} isLight={isLight} />
+                          <ProgressionRow
+                            key={lineIdx}
+                            tokens={row.tokens}
+                            isLight={isLight}
+                            compact={columns === 2}
+                          />
                         ) : (
-                          <div key={lineIdx} className="flex flex-wrap items-center gap-2">
+                          <div key={lineIdx} className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                             {row.chords.map((chord, chordIdx) => (
                               <span
                                 key={chordIdx}
-                                className={`rounded-lg px-2.5 py-0.5 font-mono text-[0.95em] font-extrabold ${
+                                className={`rounded-lg py-0.5 font-mono text-[0.95em] font-extrabold ${
+                                  columns === 2 ? 'px-2' : 'px-2.5'
+                                } ${
                                   isLight
                                     ? 'bg-amber-100/80 text-amber-800'
                                     : 'bg-zinc-800/80 text-amber-400 ring-1 ring-zinc-700/70'
@@ -281,6 +297,7 @@ export function ChordSheetViewer({
                           key={lineIdx}
                           tokens={line.progressionTokens}
                           isLight={isLight}
+                          compact={columns === 2}
                         />
                       ) : (
                         <div
@@ -288,7 +305,7 @@ export function ChordSheetViewer({
                           className="flex flex-wrap items-end leading-snug"
                         >
                           {line.items.map((item, itemIdx) => (
-                            <span key={itemIdx} className="inline-flex flex-col pr-1.5">
+                            <span key={itemIdx} className="inline-flex max-w-full flex-col pr-1.5">
                               <span
                                 className={`min-h-[1.2em] font-mono text-[0.88em] font-extrabold leading-tight ${
                                   isLight ? 'text-amber-700' : 'text-amber-400'
@@ -296,7 +313,7 @@ export function ChordSheetViewer({
                               >
                                 {item.chord || '\u00A0'}
                               </span>
-                              <span className="whitespace-pre font-medium">
+                              <span className="whitespace-pre-wrap break-words font-medium">
                                 {item.lyrics || (line.isChordOnly ? ' ' : '')}
                               </span>
                             </span>
