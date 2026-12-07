@@ -50,12 +50,12 @@ This document tracks implementation progress across all 6 vertical-slice sprints
 ## Sprint 5 — Dual-Bridge Sync Engine (Supabase Realtime + Mesh QR WebRTC + P2P Song Sync)
 **Goal:** End-to-end Online, Offline Hotspot Mesh, and Mixed Relay Bridge synchronization with automatic P2P song/setlist hydration.
 
-- [ ] **SC-501:** Unified `SyncPacket` protocol & 12 KB chunker (`src/sync/types.ts`, `src/sync/chunkTransfer.ts`)
-- [ ] **SC-502:** SDP Compressor (`src/lib/sdpCompressor.ts` — `host` LAN + `.local` mDNS preservation, `pako` + Base64URL)
-- [ ] **SC-503:** Mesh-capable WebRTC DataChannel manager (`src/sync/webrtcQrTransport.ts`)
-- [ ] **SC-504:** Supabase Realtime Transport (`src/sync/supabaseTransport.ts`)
-- [ ] **SC-505:** Dual-Bridge Orchestrator (`src/sync/useDualBridgeSync.ts`)
-- [ ] **SC-506:** Offline QR / Copy-Paste Pairing UI & `/pair` route (`src/components/stage/OfflineQrModal.tsx`, `src/pages/PairRedirectPage.tsx`) + Vitest simulation suite (`src/sync/__tests__/`)
+- [x] **SC-501:** Unified `SyncPacket` protocol & 12 KB chunker (`src/sync/types.ts`, `src/sync/chunkTransfer.ts`)
+- [x] **SC-502:** SDP Compressor (`src/lib/sdpCompressor.ts` — `host` LAN + `.local` mDNS preservation, `pako` + Base64URL)
+- [x] **SC-503:** Mesh-capable WebRTC DataChannel manager (`src/sync/webrtcQrTransport.ts`)
+- [x] **SC-504:** Supabase Realtime Transport (`src/sync/supabaseTransport.ts`)
+- [x] **SC-505:** Dual-Bridge Orchestrator (`src/sync/useDualBridgeSync.ts`)
+- [x] **SC-506:** Offline QR / Copy-Paste Pairing UI & `/pair` route (`src/components/stage/OfflineQrModal.tsx`, `src/pages/PairRedirectPage.tsx`) + Vitest simulation suite (`src/sync/__tests__/`)
 
 ---
 

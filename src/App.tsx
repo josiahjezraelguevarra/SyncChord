@@ -5,6 +5,7 @@ import { startSyncQueueAutoFlush } from './db/syncQueue';
 import { getOrCreateDeviceId } from './lib/deviceIdentity';
 import { getRpcClient } from './lib/supabase';
 import { HomePage } from './pages/HomePage';
+import { PairRedirectPage } from './pages/PairRedirectPage';
 import { SongbankPage } from './pages/SongbankPage';
 import { SongEditorPage } from './pages/SongEditorPage';
 
@@ -43,7 +44,7 @@ export default function App() {
         <Route path="/bank/:songbankId/song/new" element={<SongEditorPage />} />
         <Route path="/bank/:songbankId/song/:songId/edit" element={<SongEditorPage />} />
         <Route path="/bank/:songbankId/stage" element={<StubRoutePage title="Live Stage View" />} />
-        <Route path="/pair" element={<StubRoutePage title="Offline QR Pairing" />} />
+        <Route path="/pair" element={<PairRedirectPage />} />
       </Routes>
     </BrowserRouter>
   );
