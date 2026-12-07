@@ -433,6 +433,7 @@ export function LiveStagePage() {
         capoFret={capoFret}
         accidentalPref={prefs.accidentalPref}
         showNashville={prefs.showNashville}
+        displayMode={prefs.displayMode}
         fontSize={prefs.fontSize}
         columns={prefs.columns}
         theme={prefs.theme}
@@ -441,6 +442,7 @@ export function LiveStagePage() {
         onCapoChange={setCapoFret}
         onAccidentalPrefChange={(pref) => updatePref('accidentalPref', pref)}
         onToggleNashville={() => updatePref('showNashville', !prefs.showNashville)}
+        onDisplayModeChange={(mode) => updatePref('displayMode', mode)}
         onFontSizeChange={(size) => updatePref('fontSize', size)}
         onToggleColumns={() => updatePref('columns', prefs.columns === 1 ? 2 : 1)}
         onToggleTheme={() => updatePref('theme', prefs.theme === 'dark' ? 'light' : 'dark')}
@@ -452,6 +454,7 @@ export function LiveStagePage() {
         fontSize={prefs.fontSize}
         columns={prefs.columns}
         theme={prefs.theme}
+        displayMode={prefs.displayMode}
         onSelectSection={handleSelectSection}
         scrollContainerRef={scrollContainerRef}
       />

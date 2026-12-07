@@ -1,5 +1,6 @@
 export type StageTheme = 'dark' | 'light';
 export type AccidentalPref = 'auto' | 'sharps' | 'flats';
+export type StageDisplayMode = 'both' | 'lyrics' | 'chords';
 
 export interface StagePreferences {
   theme: StageTheme;
@@ -7,6 +8,7 @@ export interface StagePreferences {
   columns: 1 | 2;
   accidentalPref: AccidentalPref;
   showNashville: boolean;
+  displayMode: StageDisplayMode;
 }
 
 const STORAGE_KEYS = {
@@ -21,6 +23,7 @@ export const DEFAULT_STAGE_PREFERENCES: StagePreferences = {
   columns: 1,
   accidentalPref: 'auto',
   showNashville: false,
+  displayMode: 'both',
 };
 
 const memoryFallback = new Map<string, string>();
@@ -111,6 +114,8 @@ function sanitizePreferences(raw: Partial<StagePreferences>): StagePreferences {
   const accidentalPref: AccidentalPref =
     raw.accidentalPref === 'sharps' || raw.accidentalPref === 'flats' ? raw.accidentalPref : 'auto';
   const showNashville = typeof raw.showNashville === 'boolean' ? raw.showNashville : false;
+  const displayMode: StageDisplayMode =
+    raw.displayMode === 'lyrics' || raw.displayMode === 'chords' ? raw.displayMode : 'both';
 
   return {
     theme,
@@ -118,6 +123,7 @@ function sanitizePreferences(raw: Partial<StagePreferences>): StagePreferences {
     columns,
     accidentalPref,
     showNashville,
+    displayMode,
   };
 }
 

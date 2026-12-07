@@ -16,7 +16,7 @@ import {
   noteToSemitone,
   semitoneToNote,
 } from '../../lib/chordEngine';
-import type { AccidentalPref, StageTheme } from '../../lib/deviceIdentity';
+import type { AccidentalPref, StageDisplayMode, StageTheme } from '../../lib/deviceIdentity';
 import { SelectField } from '../ui/SelectField';
 
 const KEY_OPTIONS = ALL_KEYS.map((k) => ({ value: k, label: k }));
@@ -29,6 +29,7 @@ interface KeyTransposeBarProps {
   capoFret: number;
   accidentalPref: AccidentalPref;
   showNashville: boolean;
+  displayMode?: StageDisplayMode;
   fontSize: number;
   columns: 1 | 2;
   theme: StageTheme;
@@ -37,6 +38,7 @@ interface KeyTransposeBarProps {
   onCapoChange: (fret: number) => void;
   onAccidentalPrefChange: (pref: AccidentalPref) => void;
   onToggleNashville: () => void;
+  onDisplayModeChange?: (mode: StageDisplayMode) => void;
   onFontSizeChange: (size: number) => void;
   onToggleColumns: () => void;
   onToggleTheme: () => void;
@@ -50,6 +52,7 @@ export function KeyTransposeBar({
   capoFret,
   accidentalPref,
   showNashville,
+  displayMode = 'both',
   fontSize,
   columns,
   theme,
@@ -58,6 +61,7 @@ export function KeyTransposeBar({
   onCapoChange,
   onAccidentalPrefChange,
   onToggleNashville,
+  onDisplayModeChange,
   onFontSizeChange,
   onToggleColumns,
   onToggleTheme,
@@ -156,7 +160,42 @@ export function KeyTransposeBar({
         </div>
 
         {/* Local Musician Controls */}
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <div
+            role="group"
+            aria-label="Stage view mode"
+            className={`inline-flex items-center rounded-xl p-0.5 ${
+              isLight
+                ? 'bg-zinc-200 ring-1 ring-zinc-300'
+                : 'bg-zinc-800/90 ring-1 ring-zinc-700/70'
+            }`}
+          >
+            {(
+              [
+                { value: 'both', label: 'Both', title: 'Show chords and lyrics' },
+                { value: 'lyrics', label: 'Lyrics', title: 'Hide chords (Lyrics only)' },
+                { value: 'chords', label: 'Chords', title: 'Hide lyrics (Chords only)' },
+              ] as const
+            ).map((opt) => (
+              <button
+                key={opt.value}
+                type="button"
+                aria-pressed={displayMode === opt.value}
+                title={opt.title}
+                onClick={() => onDisplayModeChange?.(opt.value)}
+                className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
+                  displayMode === opt.value
+                    ? 'bg-amber-500 text-zinc-950 shadow-sm'
+                    : isLight
+                      ? 'text-zinc-700 hover:text-zinc-950'
+                      : 'text-zinc-300 hover:text-white'
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+
           <button
             type="button"
             onClick={onToggleLocalLock}

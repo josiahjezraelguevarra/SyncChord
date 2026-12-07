@@ -10,6 +10,7 @@ describe('KeyTransposeBar', () => {
     const onCapoChange = vi.fn();
     const onToggleNashville = vi.fn();
     const onToggleLocalLock = vi.fn();
+    const onDisplayModeChange = vi.fn();
 
     render(
       <KeyTransposeBar
@@ -20,6 +21,7 @@ describe('KeyTransposeBar', () => {
         capoFret={0}
         accidentalPref="auto"
         showNashville={false}
+        displayMode="both"
         fontSize={18}
         columns={1}
         theme="dark"
@@ -28,11 +30,19 @@ describe('KeyTransposeBar', () => {
         onCapoChange={onCapoChange}
         onAccidentalPrefChange={() => {}}
         onToggleNashville={onToggleNashville}
+        onDisplayModeChange={onDisplayModeChange}
         onFontSizeChange={() => {}}
         onToggleColumns={() => {}}
         onToggleTheme={() => {}}
       />,
     );
+
+    // Toggle Lyrics Only / Chords Only without emitting live key change
+    await user.click(screen.getByRole('button', { name: 'Lyrics' }));
+    await user.click(screen.getByRole('button', { name: 'Chords' }));
+    expect(onDisplayModeChange).toHaveBeenNthCalledWith(1, 'lyrics');
+    expect(onDisplayModeChange).toHaveBeenNthCalledWith(2, 'chords');
+    expect(onLiveKeyChange).not.toHaveBeenCalled();
 
     // Open Local Override drawer
     await user.click(screen.getByRole('button', { name: /Local Override/i }));

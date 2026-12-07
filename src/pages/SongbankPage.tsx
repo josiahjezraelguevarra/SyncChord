@@ -4,6 +4,7 @@ import {
   ArrowLeft,
   Building2,
   Calendar,
+  Check,
   Download,
   Edit3,
   GitBranch,
@@ -37,9 +38,18 @@ import {
   removeRosterMember,
   updateMemberPermissions,
 } from '../lib/api';
-import { saveSongbankSongToChurchRepo } from '../lib/churchApi';
+import { refreshChurchSnapshot, saveSongbankSongToChurchRepo } from '../lib/churchApi';
 import { getStageName } from '../lib/deviceIdentity';
-import { formatVersionBadge, groupSongsByTitle } from '../lib/songGrouping';
+import {
+  formatVersionBadge,
+  groupSongsByTitle,
+  normalizeSongTitleKey,
+  normalizeVersionLabel,
+} from '../lib/songGrouping';
+
+function makeOrgSongSignature(title: string, versionLabel?: string): string {
+  return `${normalizeSongTitleKey(title)}::${normalizeVersionLabel(versionLabel).toLowerCase()}`;
+}
 
 type BankTab = 'songs' | 'setlists';
 
@@ -61,7 +71,8 @@ export function SongbankPage() {
   const [showRosterModal, setShowRosterModal] = useState(false);
   const [showSetlistBuilder, setShowSetlistBuilder] = useState(false);
   const [showPullFromChurch, setShowPullFromChurch] = useState(false);
-  const [pushedSongId, setPushedSongId] = useState<string | null>(null);
+  const [orgSongSignatures, setOrgSongSignatures] = useState<Set<string>>(() => new Set());
+  const [pushingSongId, setPushingSongId] = useState<string | null>(null);
   const [editingSetlist, setEditingSetlist] = useState<LocalSetlist | null>(null);
 
   const loadBankData = useCallback(async () => {
@@ -76,10 +87,17 @@ export function SongbankPage() {
 
     setSongbank(bank ?? null);
     if (bank?.churchId) {
-      const ch = await db.churches.get(bank.churchId);
+      const [ch, orgSongs] = await Promise.all([
+        db.churches.get(bank.churchId),
+        db.churchSongs.where('churchId').equals(bank.churchId).toArray(),
+      ]);
       setParentChurch(ch ?? null);
+      setOrgSongSignatures(
+        new Set(orgSongs.map((s) => makeOrgSongSignature(s.title, s.versionLabel))),
+      );
     } else {
       setParentChurch(null);
+      setOrgSongSignatures(new Set());
     }
     setMembership(mem ?? null);
     setRoster(rosterRows);
@@ -98,6 +116,16 @@ export function SongbankPage() {
       });
     }
   }, [songbankId, loadBankData]);
+
+  const churchId = songbank?.churchId;
+  useEffect(() => {
+    if (!churchId) return;
+    void refreshChurchSnapshot(churchId).then((res) => {
+      if (res) {
+        void loadBankData();
+      }
+    });
+  }, [churchId, loadBankData]);
 
   const filteredSongs = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -180,14 +208,60 @@ export function SongbankPage() {
   }
 
   async function handlePushSongToChurch(song: LocalSong) {
-    if (!songbank?.churchId) return;
-    await saveSongbankSongToChurchRepo({
-      churchId: songbank.churchId,
-      song,
-      addedByName: membership?.stageName || getStageName() || 'Leader',
-    });
-    setPushedSongId(song.id);
-    window.setTimeout(() => setPushedSongId(null), 2000);
+    if (!songbank?.churchId || pushingSongId === song.id) return;
+    if (orgSongSignatures.has(makeOrgSongSignature(song.title, song.versionLabel))) {
+      return;
+    }
+    setPushingSongId(song.id);
+    try {
+      await saveSongbankSongToChurchRepo({
+        churchId: songbank.churchId,
+        song,
+        addedByName: membership?.stageName || getStageName() || 'Leader',
+      });
+      await loadBankData();
+    } finally {
+      setPushingSongId(null);
+    }
+  }
+
+  function renderSaveToOrgButton(song: LocalSong, compact: boolean) {
+    if (!songbank?.churchId) return null;
+    const alreadyInOrg = orgSongSignatures.has(
+      makeOrgSongSignature(song.title, song.versionLabel),
+    );
+    const isPushing = pushingSongId === song.id;
+    const pyClass = compact ? 'py-1' : 'py-1.5';
+
+    return (
+      <button
+        type="button"
+        disabled={alreadyInOrg || isPushing}
+        onClick={() => void handlePushSongToChurch(song)}
+        title={
+          alreadyInOrg
+            ? 'Already saved in Organization Master Repo'
+            : 'Save song back to Organization Master Repo'
+        }
+        className={
+          alreadyInOrg
+            ? `inline-flex items-center gap-1 rounded-lg border border-emerald-500/25 bg-emerald-500/10 px-2 ${pyClass} text-[11px] font-semibold text-emerald-300/80 disabled:cursor-not-allowed disabled:opacity-75`
+            : `inline-flex items-center gap-1 rounded-lg bg-zinc-800 px-2 ${pyClass} text-[11px] font-semibold text-sky-300 hover:bg-zinc-700 disabled:cursor-not-allowed disabled:opacity-50`
+        }
+      >
+        {alreadyInOrg ? (
+          <>
+            <Check className="h-3.5 w-3.5" />
+            Saved in Org
+          </>
+        ) : (
+          <>
+            <UploadCloud className="h-3.5 w-3.5" />
+            {isPushing ? 'Saving...' : 'Save to Org'}
+          </>
+        )}
+      </button>
+    );
   }
 
   return (
@@ -401,17 +475,7 @@ export function SongbankPage() {
                         )}
                         {canEdit && (
                           <>
-                            {songbank.churchId && (
-                              <button
-                                type="button"
-                                onClick={() => void handlePushSongToChurch(song)}
-                                title="Save song back to Organization Master Repo"
-                                className="inline-flex items-center gap-1 rounded-lg bg-zinc-800 px-2 py-1.5 text-[11px] font-semibold text-sky-300 hover:bg-zinc-700"
-                              >
-                                <UploadCloud className="h-3.5 w-3.5" />
-                                {pushedSongId === song.id ? 'Saved!' : 'Save to Org'}
-                              </button>
-                            )}
+                            {renderSaveToOrgButton(song, false)}
                             <Link
                               to={`/bank/${songbank.id}/song/${song.id}/edit`}
                               aria-label={`Edit ${song.title}`}
@@ -500,17 +564,7 @@ export function SongbankPage() {
                               </Link>
                               {canEdit && (
                                 <>
-                                  {songbank.churchId && (
-                                    <button
-                                      type="button"
-                                      onClick={() => void handlePushSongToChurch(song)}
-                                      title="Save song back to Organization Master Repo"
-                                      className="inline-flex items-center gap-1 rounded-lg bg-zinc-800 px-2 py-1 text-[11px] font-semibold text-sky-300 hover:bg-zinc-700"
-                                    >
-                                      <UploadCloud className="h-3.5 w-3.5" />
-                                      {pushedSongId === song.id ? 'Saved!' : 'Save to Org'}
-                                    </button>
-                                  )}
+                                  {renderSaveToOrgButton(song, true)}
                                   <Link
                                     to={`/bank/${songbank.id}/song/${song.id}/edit`}
                                     aria-label={`Edit ${song.title} (${badgeLabel})`}

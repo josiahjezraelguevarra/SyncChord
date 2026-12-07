@@ -49,8 +49,12 @@ describe('deviceIdentity', () => {
       columns: 1,
       accidentalPref: 'auto',
       showNashville: true,
+      displayMode: 'both',
     });
     expect(getStagePreferences()).toEqual(updated);
+
+    expect(saveStagePreferences({ displayMode: 'lyrics' }).displayMode).toBe('lyrics');
+    expect(saveStagePreferences({ displayMode: 'chords' }).displayMode).toBe('chords');
   });
 
   it('survives localStorage errors by using in-memory fallback', () => {
