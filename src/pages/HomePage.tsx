@@ -452,8 +452,22 @@ export function HomePage() {
         </section>
       </div>
 
-      <footer className="mt-8 border-t border-zinc-800/80 pt-4 text-xs text-zinc-500">
-        SyncChord v0.1.0 &middot; Offline-first PWA for live music teams
+      <footer className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-zinc-800/80 pt-4 text-xs text-zinc-500">
+        <span>SyncChord v0.1.0 &middot; Offline-first PWA for live music teams</span>
+        <nav aria-label="Footer links" className="flex flex-wrap items-center gap-3">
+          <Link to="/" className="hover:text-amber-300">
+            About
+          </Link>
+          <Link to="/privacy" className="hover:text-amber-300">
+            Privacy
+          </Link>
+          <Link to="/terms" className="hover:text-amber-300">
+            Terms
+          </Link>
+          <Link to="/cookies" className="hover:text-amber-300">
+            Cookies
+          </Link>
+        </nav>
       </footer>
 
       <CreateSongbankModal

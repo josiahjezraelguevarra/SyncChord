@@ -1,14 +1,37 @@
 import { useEffect } from 'react';
-import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { CookieConsentBanner } from './components/public/CookieConsentBanner';
 import { db } from './db/dexie';
 import { startSyncQueueAutoFlush } from './db/syncQueue';
 import { getOrCreateDeviceId } from './lib/deviceIdentity';
 import { getRpcClient } from './lib/supabase';
+import { CookiesPolicyPage } from './pages/CookiesPolicyPage';
 import { HomePage } from './pages/HomePage';
+import { LandingPage } from './pages/LandingPage';
 import { LiveStagePage } from './pages/LiveStagePage';
 import { PairRedirectPage } from './pages/PairRedirectPage';
+import { PrivacyPolicyPage } from './pages/PrivacyPolicyPage';
 import { SongbankPage } from './pages/SongbankPage';
 import { SongEditorPage } from './pages/SongEditorPage';
+import { TermsPage } from './pages/TermsPage';
+
+function ScrollManager() {
+  const { pathname, hash } = useLocation();
+
+  useEffect(() => {
+    if (hash) {
+      const id = hash.slice(1);
+      const target = document.getElementById(id);
+      if (target) {
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        return;
+      }
+    }
+    window.scrollTo({ top: 0, left: 0 });
+  }, [pathname, hash]);
+
+  return null;
+}
 
 export default function App() {
   useEffect(() => {
@@ -18,14 +41,20 @@ export default function App() {
 
   return (
     <BrowserRouter>
+      <ScrollManager />
       <Routes>
-        <Route path="/" element={<HomePage />} />
+        <Route path="/" element={<LandingPage />} />
+        <Route path="/app" element={<HomePage />} />
+        <Route path="/privacy" element={<PrivacyPolicyPage />} />
+        <Route path="/terms" element={<TermsPage />} />
+        <Route path="/cookies" element={<CookiesPolicyPage />} />
         <Route path="/bank/:songbankId" element={<SongbankPage />} />
         <Route path="/bank/:songbankId/song/new" element={<SongEditorPage />} />
         <Route path="/bank/:songbankId/song/:songId/edit" element={<SongEditorPage />} />
         <Route path="/bank/:songbankId/stage" element={<LiveStagePage />} />
         <Route path="/pair" element={<PairRedirectPage />} />
       </Routes>
+      <CookieConsentBanner />
     </BrowserRouter>
   );
 }

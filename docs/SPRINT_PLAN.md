@@ -67,3 +67,14 @@ This document tracks implementation progress across all 6 vertical-slice sprints
 - [x] **SC-603:** Wake Lock & Smooth Auto-Scroll Hooks (`src/hooks/useWakeLock.ts`, `src/hooks/useAutoScroll.ts`)
 - [x] **SC-604:** Live Stage Page (`src/pages/LiveStagePage.tsx`)
 - [x] **SC-605:** Final Vitest suite (`src/components/stage/__tests__/`, `src/hooks/__tests__/`), production `npm run build`, offline PWA reload check, and Cloudflare `wrangler` validation
+
+---
+
+## Sprint 7 — Public-Facing Website, Legal Pages & Cookies / Storage Notice
+**Goal:** Public landing page at `/` (Hero with interactive chord preview, About, How to Use, FAQ), dedicated `/privacy`, `/terms`, `/cookies` pages, interactive storage notice, and Band Workspace moved cleanly to `/app`.
+
+- [x] **SC-701:** Storage consent state (`src/lib/storageConsent.ts`), shared `PublicLayout` (`src/components/public/PublicLayout.tsx`), and `CookieConsentBanner` (`src/components/public/CookieConsentBanner.tsx`)
+- [x] **SC-702:** Public Landing Page (`src/pages/LandingPage.tsx`) & interactive chord preview (`src/components/public/InteractiveHeroPreview.tsx`)
+- [x] **SC-703:** Dedicated legal & storage control pages (`src/pages/PrivacyPolicyPage.tsx`, `src/pages/TermsPage.tsx`, `src/pages/CookiesPolicyPage.tsx`)
+- [x] **SC-704:** Routing updates (`src/App.tsx`), PWA `start_url: '/app'` (`vite.config.ts`), workspace back-links, and `prefers-reduced-motion` CSS polish
+- [x] **SC-705:** Vitest suite (`src/components/public/__tests__/CookieConsentBanner.test.tsx`, `src/pages/__tests__/LandingAndLegal.test.tsx`) + build verification

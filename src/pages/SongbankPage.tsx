@@ -108,10 +108,10 @@ export function SongbankPage() {
           Return home to join with a room code or pair over Hotspot QR on stage.
         </p>
         <Link
-          to="/"
+          to="/app"
           className="rounded-xl bg-amber-500 px-4 py-2 text-sm font-semibold text-zinc-950"
         >
-          Back to Home
+          Back to Workspace
         </Link>
       </main>
     );
@@ -164,9 +164,9 @@ export function SongbankPage() {
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-800 pb-5">
         <div className="flex items-center gap-3">
           <Link
-            to="/"
+            to="/app"
             className="rounded-xl bg-zinc-900 p-2 text-zinc-300 ring-1 ring-zinc-800 hover:bg-zinc-800"
-            aria-label="Back to Home"
+            aria-label="Back to Workspace"
           >
             <ArrowLeft className="h-5 w-5" />
           </Link>

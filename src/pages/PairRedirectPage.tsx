@@ -76,8 +76,8 @@ export function PairRedirectPage() {
         )}
 
         <div className="mt-4 flex items-center justify-between">
-          <Link to="/" className="text-xs text-zinc-400 hover:text-zinc-200">
-            Back to Home
+          <Link to="/app" className="text-xs text-zinc-400 hover:text-zinc-200">
+            Back to Workspace
           </Link>
           {targetBankId && (
             <Link
@@ -96,7 +96,7 @@ export function PairRedirectPage() {
           isOpen
           transport={webrtcTransport}
           initialOfferToken={rawToken}
-          onClose={() => navigate('/')}
+          onClose={() => navigate('/app')}
         />
       )}
     </main>
