@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   ChevronLeft,
   ChevronRight,
@@ -17,6 +17,9 @@ import {
   semitoneToNote,
 } from '../../lib/chordEngine';
 import type { AccidentalPref, StageTheme } from '../../lib/deviceIdentity';
+import { SelectField } from '../ui/SelectField';
+
+const KEY_OPTIONS = ALL_KEYS.map((k) => ({ value: k, label: k }));
 
 interface KeyTransposeBarProps {
   originalKey: string;
@@ -65,6 +68,20 @@ export function KeyTransposeBar({
   const capoInfo = capoFret > 0 ? calculateCapo(liveTargetKey, capoFret, accidentalPref) : null;
   const isLight = theme === 'light';
 
+  const capoOptions = useMemo(
+    () => [
+      { value: '0', label: 'No Capo (0)' },
+      ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((fret) => {
+        const info = calculateCapo(liveTargetKey, fret, accidentalPref);
+        return {
+          value: String(fret),
+          label: `Capo ${fret} (Play ${info.playedKey})`,
+        };
+      }),
+    ],
+    [liveTargetKey, accidentalPref],
+  );
+
   function stepKey(delta: number) {
     if (!canBroadcastKey) return;
     const idx = noteToSemitone(liveTargetKey);
@@ -97,19 +114,18 @@ export function KeyTransposeBar({
               <ChevronLeft className="h-4 w-4" />
             </button>
 
-            <select
-              aria-label="Live band key"
+            <SelectField
+              ariaLabel="Live band key"
               value={liveTargetKey}
+              options={KEY_OPTIONS}
               disabled={!canBroadcastKey}
-              onChange={(e) => onLiveKeyChange(e.target.value)}
-              className="bg-transparent px-2 py-1 font-mono text-sm font-bold text-amber-400 focus:outline-none disabled:opacity-70"
-            >
-              {ALL_KEYS.map((k) => (
-                <option key={k} value={k} className="bg-zinc-900 text-zinc-100">
-                  {k}
-                </option>
-              ))}
-            </select>
+              size="inline"
+              tone="accent"
+              theme="dark"
+              menuMinWidth={96}
+              className="w-16"
+              onChange={onLiveKeyChange}
+            />
 
             <button
               type="button"
@@ -182,22 +198,17 @@ export function KeyTransposeBar({
               <label htmlFor="local-capo-select" className="text-[11px] font-semibold uppercase text-zinc-400">
                 Personal Capo
               </label>
-              <select
+              <SelectField
                 id="local-capo-select"
-                value={capoFret}
-                onChange={(e) => onCapoChange(Number(e.target.value))}
-                className="mt-1 w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-xs font-semibold text-amber-300"
-              >
-                <option value={0}>No Capo (0)</option>
-                {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((fret) => {
-                  const info = calculateCapo(liveTargetKey, fret, accidentalPref);
-                  return (
-                    <option key={fret} value={fret}>
-                      Capo {fret} (Play {info.playedKey})
-                    </option>
-                  );
-                })}
-              </select>
+                value={String(capoFret)}
+                options={capoOptions}
+                size="sm"
+                tone="accent"
+                theme="dark"
+                className="mt-1"
+                menuMinWidth={190}
+                onChange={(val) => onCapoChange(Number(val))}
+              />
             </div>
 
             {/* Accidentals */}

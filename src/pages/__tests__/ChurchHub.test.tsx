@@ -124,4 +124,46 @@ describe('ChurchHubPage & ChurchShareCodesModal', () => {
     expect(screen.getByText('LEAD-3910')).toBeInTheDocument();
     expect(screen.getByText('TEAM-1044')).toBeInTheDocument();
   });
+
+  it('groups multiple song versions under one title card and filters using SelectField', async () => {
+    const user = userEvent.setup();
+
+    await db.churchSongs.put({
+      id: 'csong-2',
+      churchId: sampleChurch.id,
+      title: 'Holy Forever',
+      artist: 'Chris Tomlin',
+      versionLabel: 'Acoustic',
+      defaultKey: 'A',
+      tempoBpm: 68,
+      chordproContent: '[A]Your name is the [D]highest',
+      addedByName: 'MD Josiah',
+      updatedAt: '2026-12-08T01:00:00.000Z',
+      syncStatus: 'synced',
+    });
+
+    await db.churchSongs.update('csong-1', { versionLabel: 'Original' });
+
+    render(
+      <MemoryRouter initialEntries={[`/church/${sampleChurch.id}`]}>
+        <Routes>
+          <Route path="/church/:churchId" element={<ChurchHubPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('2 versions')).toBeInTheDocument();
+    });
+
+    expect(screen.getByText('Original')).toBeInTheDocument();
+    expect(screen.getByText('Acoustic')).toBeInTheDocument();
+
+    // Filter by singer Grace using the styled SelectField -> only Original has Grace's key
+    await user.click(screen.getByRole('combobox', { name: /Filter by singer/i }));
+    await user.click(screen.getByRole('option', { name: /Singer: Grace/i }));
+
+    expect(screen.getByText('Original')).toBeInTheDocument();
+    expect(screen.queryByText('2 versions')).not.toBeInTheDocument();
+  });
 });

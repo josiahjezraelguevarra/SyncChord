@@ -231,4 +231,121 @@ describe('churchApi (Church Repo, Singer Keys & Songbank Pull/Push)', () => {
     expect(pushed.song.title).toBe('Build My Life');
     expect(pushed.song.defaultKey).toBe('D');
   });
+
+  it('keeps multiple versions of the same Church song separate during pull and push-back', async () => {
+    const { church } = await createChurchLocalFirst({
+      name: 'Grace Church Versions',
+      stageName: 'MD Josiah',
+      database: testDb,
+      client: null,
+      deviceId: 'dev-v',
+      isOnline: false,
+    });
+
+    const { songbank } = await createChurchSongbankLocalFirst({
+      churchId: church.id,
+      name: 'Sunday Versions Set',
+      stageName: 'MD Josiah',
+      database: testDb,
+      client: null,
+      deviceId: 'dev-v',
+      isOnline: false,
+    });
+
+    const { song: origSong } = await saveChurchSongLocalFirst({
+      churchId: church.id,
+      title: 'Goodness of God',
+      artist: 'Bethel',
+      versionLabel: 'Original',
+      defaultKey: 'G',
+      tempoBpm: 63,
+      chordproContent: '[G]All my life You have been faithful',
+      addedByName: 'MD Josiah',
+      database: testDb,
+      client: null,
+      deviceId: 'dev-v',
+      isOnline: false,
+    });
+
+    const { song: acousticSong } = await saveChurchSongLocalFirst({
+      churchId: church.id,
+      title: 'Goodness of God',
+      artist: 'Bethel',
+      versionLabel: 'Acoustic',
+      defaultKey: 'G',
+      tempoBpm: 60,
+      chordproContent: '[G]All my life (Acoustic Strip)',
+      addedByName: 'MD Josiah',
+      database: testDb,
+      client: null,
+      deviceId: 'dev-v',
+      isOnline: false,
+    });
+
+    const { singerKey } = await saveSingerSongKeyLocalFirst({
+      churchId: church.id,
+      churchSongId: acousticSong.id,
+      singerName: 'Grace',
+      preferredKey: 'A',
+      database: testDb,
+      client: null,
+      deviceId: 'dev-v',
+      isOnline: false,
+    });
+
+    const pulled = await pullChurchSongToSongbank({
+      churchId: church.id,
+      churchSongId: acousticSong.id,
+      targetSongbankId: songbank.id,
+      singerKeyId: singerKey.id,
+      addedByName: 'MD Josiah',
+      database: testDb,
+      client: null,
+      deviceId: 'dev-v',
+      isOnline: false,
+    });
+
+    expect(pulled.song.versionLabel).toBe('Acoustic');
+    expect(pulled.song.originalKey).toBe('A');
+    expect(pulled.song.chordproContent).toContain('[A]All my life (Acoustic Strip)');
+
+    // Push updated Acoustic back to Church Repo -> updates Acoustic without touching Original
+    const updatedAcoustic = {
+      ...pulled.song,
+      chordproContent: '[A]All my life (Acoustic Revised)',
+    };
+    const pushedAcoustic = await saveSongbankSongToChurchRepo({
+      churchId: church.id,
+      song: updatedAcoustic,
+      addedByName: 'MD Josiah',
+      database: testDb,
+      client: null,
+      deviceId: 'dev-v',
+      isOnline: false,
+    });
+    expect(pushedAcoustic.song.id).toBe(acousticSong.id);
+    expect((await testDb.churchSongs.get(origSong.id))?.chordproContent).toBe(
+      '[G]All my life You have been faithful',
+    );
+
+    // Push a brand-new "Youth Live" version -> creates a 3rd master record
+    const pushedYouth = await saveSongbankSongToChurchRepo({
+      churchId: church.id,
+      song: {
+        ...pulled.song,
+        id: 'bank-youth-live',
+        versionLabel: 'Youth Live',
+        chordproContent: '[A]All my life (Youth Live)',
+      },
+      addedByName: 'MD Josiah',
+      database: testDb,
+      client: null,
+      deviceId: 'dev-v',
+      isOnline: false,
+    });
+    expect(pushedYouth.song.id).not.toBe(origSong.id);
+    expect(pushedYouth.song.id).not.toBe(acousticSong.id);
+    expect(pushedYouth.song.versionLabel).toBe('Youth Live');
+    expect(await testDb.churchSongs.where('churchId').equals(church.id).count()).toBe(3);
+  });
 });

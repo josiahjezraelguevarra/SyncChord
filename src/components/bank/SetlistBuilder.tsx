@@ -3,6 +3,7 @@ import { ArrowDown, ArrowUp, Plus, Save, Trash2, X } from 'lucide-react';
 import type { LocalSetlist, LocalSong, SetlistItem } from '../../db/dexie';
 import { saveSetlistLocalFirst } from '../../lib/api';
 import { ALL_KEYS } from '../../lib/chordEngine';
+import { SelectField } from '../ui/SelectField';
 
 interface SetlistBuilderProps {
   isOpen: boolean;
@@ -181,29 +182,36 @@ export function SetlistBuilder({
                         {idx + 1}.
                       </span>
                       <div className="min-w-[140px] flex-1">
-                        <div className="truncate text-sm font-semibold text-zinc-100">
-                          {song?.title ?? 'Missing Song'}
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="truncate text-sm font-semibold text-zinc-100">
+                            {song?.title ?? 'Missing Song'}
+                          </span>
+                          {song?.versionLabel && (
+                            <span className="rounded bg-violet-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-violet-300">
+                              {song.versionLabel}
+                            </span>
+                          )}
                         </div>
                         <div className="text-[11px] text-zinc-500">
                           Orig: {song?.originalKey ?? 'C'}
                         </div>
                       </div>
 
-                      <select
-                        aria-label={`Key override for ${song?.title ?? 'song'}`}
+                      <SelectField
+                        ariaLabel={`Key override for ${song?.title ?? 'song'}`}
                         value={item.overrideKey ?? ''}
-                        onChange={(e) =>
-                          updateItem(idx, { overrideKey: e.target.value || undefined })
+                        size="sm"
+                        tone="accent"
+                        menuMinWidth={130}
+                        className="w-32"
+                        options={[
+                          { value: '', label: `Orig (${song?.originalKey ?? 'C'})` },
+                          ...ALL_KEYS.map((k) => ({ value: k, label: `Key: ${k}` })),
+                        ]}
+                        onChange={(val) =>
+                          updateItem(idx, { overrideKey: val || undefined })
                         }
-                        className="rounded-lg border border-zinc-700 bg-zinc-900 px-2 py-1 text-xs font-semibold text-amber-300"
-                      >
-                        <option value="">Orig ({song?.originalKey ?? 'C'})</option>
-                        {ALL_KEYS.map((k) => (
-                          <option key={k} value={k}>
-                            Key: {k}
-                          </option>
-                        ))}
-                      </select>
+                      />
 
                       <input
                         type="text"
@@ -266,6 +274,11 @@ export function SetlistBuilder({
                   >
                     <Plus className="h-3 w-3 text-amber-400" />
                     {song.title}
+                    {song.versionLabel && (
+                      <span className="rounded bg-violet-500/15 px-1 text-[10px] text-violet-300">
+                        {song.versionLabel}
+                      </span>
+                    )}
                     <span className="font-mono text-[10px] text-zinc-400">
                       ({song.originalKey})
                     </span>

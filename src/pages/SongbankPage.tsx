@@ -6,6 +6,7 @@ import {
   Church,
   Download,
   Edit3,
+  GitBranch,
   ListMusic,
   Music,
   Play,
@@ -38,6 +39,7 @@ import {
 } from '../lib/api';
 import { saveSongbankSongToChurchRepo } from '../lib/churchApi';
 import { getStageName } from '../lib/deviceIdentity';
+import { formatVersionBadge, groupSongsByTitle } from '../lib/songGrouping';
 
 type BankTab = 'songs' | 'setlists';
 
@@ -104,9 +106,12 @@ export function SongbankPage() {
       (s) =>
         s.title.toLowerCase().includes(q) ||
         s.artist.toLowerCase().includes(q) ||
-        s.originalKey.toLowerCase().includes(q),
+        s.originalKey.toLowerCase().includes(q) ||
+        (s.versionLabel ?? '').toLowerCase().includes(q),
     );
   }, [songs, searchQuery]);
+
+  const groupedSongs = useMemo(() => groupSongsByTitle(filteredSongs), [filteredSongs]);
 
   if (loading) {
     return (
@@ -339,76 +344,198 @@ export function SongbankPage() {
               </p>
             </div>
           ) : (
-            <ul className="space-y-2.5">
-              {filteredSongs.map((song) => (
-                <li
-                  key={song.id}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-zinc-800 bg-zinc-900/70 p-4 hover:border-zinc-700"
-                >
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Link
-                        to={`/bank/${songbank.id}/stage?songId=${song.id}`}
-                        className="truncate text-base font-semibold text-zinc-50 hover:text-amber-300"
-                      >
-                        {song.title}
-                      </Link>
-                      <span className="rounded bg-amber-500/15 px-2 py-0.5 font-mono text-xs font-bold text-amber-300">
-                        {song.originalKey}
-                      </span>
-                      <span className="text-xs text-zinc-500">{song.tempoBpm} BPM</span>
-                      {song.syncStatus === 'pending' && (
-                        <span className="rounded bg-amber-500/10 px-1.5 py-0.5 text-[10px] text-amber-300">
-                          Pending Sync
-                        </span>
+              <ul className="space-y-2.5">
+              {groupedSongs.map((group) => {
+                if (group.versions.length === 1) {
+                  const song = group.versions[0];
+                  return (
+                    <li
+                      key={song.id}
+                      className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-zinc-800 bg-zinc-900/70 p-4 hover:border-zinc-700"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Link
+                            to={`/bank/${songbank.id}/stage?songId=${song.id}`}
+                            className="truncate text-base font-semibold text-zinc-50 hover:text-amber-300"
+                          >
+                            {song.title}
+                          </Link>
+                          {song.versionLabel && (
+                            <span className="inline-flex items-center gap-1 rounded bg-violet-500/15 px-2 py-0.5 text-[11px] font-semibold text-violet-300 ring-1 ring-violet-500/30">
+                              <GitBranch className="h-3 w-3" />
+                              {song.versionLabel}
+                            </span>
+                          )}
+                          <span className="rounded bg-amber-500/15 px-2 py-0.5 font-mono text-xs font-bold text-amber-300">
+                            {song.originalKey}
+                          </span>
+                          <span className="text-xs text-zinc-500">{song.tempoBpm} BPM</span>
+                          {song.syncStatus === 'pending' && (
+                            <span className="rounded bg-amber-500/10 px-1.5 py-0.5 text-[10px] text-amber-300">
+                              Pending Sync
+                            </span>
+                          )}
+                        </div>
+                        {song.artist && (
+                          <p className="mt-0.5 text-xs text-zinc-400">{song.artist}</p>
+                        )}
+                      </div>
+
+                      <div className="flex items-center gap-1.5">
+                        <Link
+                          to={`/bank/${songbank.id}/stage?songId=${song.id}`}
+                          className="inline-flex items-center gap-1 rounded-xl bg-zinc-800 px-3 py-1.5 text-xs font-semibold text-zinc-100 hover:bg-zinc-700"
+                        >
+                          <Play className="h-3.5 w-3.5 text-amber-400" />
+                          Stage
+                        </Link>
+                        {canAdd && (
+                          <Link
+                            to={`/bank/${songbank.id}/song/new?fromVersionOf=${song.id}`}
+                            title="Create an alternate version / arrangement"
+                            className="inline-flex items-center gap-1 rounded-lg bg-zinc-800 px-2.5 py-1.5 text-[11px] font-semibold text-zinc-200 hover:bg-zinc-700"
+                          >
+                            <GitBranch className="h-3 w-3 text-amber-400" />+ Version
+                          </Link>
+                        )}
+                        {canEdit && (
+                          <>
+                            {songbank.churchId && (
+                              <button
+                                type="button"
+                                onClick={() => void handlePushSongToChurch(song)}
+                                title="Save song back to Church Master Repo"
+                                className="inline-flex items-center gap-1 rounded-lg bg-zinc-800 px-2 py-1.5 text-[11px] font-semibold text-sky-300 hover:bg-zinc-700"
+                              >
+                                <UploadCloud className="h-3.5 w-3.5" />
+                                {pushedSongId === song.id ? 'Saved!' : 'Save to Church'}
+                              </button>
+                            )}
+                            <Link
+                              to={`/bank/${songbank.id}/song/${song.id}/edit`}
+                              aria-label={`Edit ${song.title}`}
+                              className="rounded-lg p-2 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"
+                            >
+                              <Edit3 className="h-4 w-4" />
+                            </Link>
+                            <button
+                              type="button"
+                              onClick={() => void handleDeleteSong(song.id)}
+                              aria-label={`Delete ${song.title}`}
+                              className="rounded-lg p-2 text-zinc-500 hover:bg-zinc-800 hover:text-rose-300"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    </li>
+                  );
+                }
+
+                const primarySong = group.versions[0];
+                return (
+                  <li
+                    key={group.key}
+                    className="space-y-3 rounded-2xl border border-zinc-800 bg-zinc-900/70 p-4"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="text-base font-bold text-zinc-50">{group.title}</span>
+                          <span className="inline-flex items-center gap-1 rounded-md bg-violet-500/15 px-2 py-0.5 text-[11px] font-semibold text-violet-300 ring-1 ring-violet-500/30">
+                            <GitBranch className="h-3 w-3" />
+                            {group.versions.length} versions
+                          </span>
+                        </div>
+                        {primarySong.artist && (
+                          <p className="mt-0.5 text-xs text-zinc-400">{primarySong.artist}</p>
+                        )}
+                      </div>
+                      {canAdd && (
+                        <Link
+                          to={`/bank/${songbank.id}/song/new?fromVersionOf=${primarySong.id}`}
+                          className="inline-flex items-center gap-1 rounded-lg bg-zinc-800 px-2.5 py-1.5 text-[11px] font-semibold text-zinc-200 hover:bg-zinc-700"
+                        >
+                          <GitBranch className="h-3 w-3 text-amber-400" />+ Version
+                        </Link>
                       )}
                     </div>
-                    {song.artist && (
-                      <p className="mt-0.5 text-xs text-zinc-400">{song.artist}</p>
-                    )}
-                  </div>
 
-                  <div className="flex items-center gap-1.5">
-                    <Link
-                      to={`/bank/${songbank.id}/stage?songId=${song.id}`}
-                      className="inline-flex items-center gap-1 rounded-xl bg-zinc-800 px-3 py-1.5 text-xs font-semibold text-zinc-100 hover:bg-zinc-700"
-                    >
-                      <Play className="h-3.5 w-3.5 text-amber-400" />
-                      Stage
-                    </Link>
-                    {canEdit && (
-                      <>
-                        {songbank.churchId && (
-                          <button
-                            type="button"
-                            onClick={() => void handlePushSongToChurch(song)}
-                            title="Save song back to Church Master Repo"
-                            className="inline-flex items-center gap-1 rounded-lg bg-zinc-800 px-2 py-1.5 text-[11px] font-semibold text-sky-300 hover:bg-zinc-700"
+                    <ul className="space-y-2 border-t border-zinc-800/80 pt-2.5">
+                      {group.versions.map((song) => {
+                        const badgeLabel = formatVersionBadge(song.versionLabel, 'Default');
+                        return (
+                          <li
+                            key={song.id}
+                            className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-zinc-800/90 bg-zinc-950/80 px-3 py-2.5"
                           >
-                            <UploadCloud className="h-3.5 w-3.5" />
-                            {pushedSongId === song.id ? 'Saved!' : 'Save to Church'}
-                          </button>
-                        )}
-                        <Link
-                          to={`/bank/${songbank.id}/song/${song.id}/edit`}
-                          aria-label={`Edit ${song.title}`}
-                          className="rounded-lg p-2 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"
-                        >
-                          <Edit3 className="h-4 w-4" />
-                        </Link>
-                        <button
-                          type="button"
-                          onClick={() => void handleDeleteSong(song.id)}
-                          aria-label={`Delete ${song.title}`}
-                          className="rounded-lg p-2 text-zinc-500 hover:bg-zinc-800 hover:text-rose-300"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </button>
-                      </>
-                    )}
-                  </div>
-                </li>
-              ))}
+                            <div className="flex flex-wrap items-center gap-2">
+                              <Link
+                                to={`/bank/${songbank.id}/stage?songId=${song.id}`}
+                                className="inline-flex items-center gap-1 rounded bg-violet-500/15 px-2 py-0.5 text-xs font-semibold text-violet-300 ring-1 ring-violet-500/30 hover:text-amber-300"
+                              >
+                                <GitBranch className="h-3 w-3" />
+                                {badgeLabel}
+                              </Link>
+                              <span className="rounded bg-amber-500/15 px-2 py-0.5 font-mono text-xs font-bold text-amber-300">
+                                {song.originalKey}
+                              </span>
+                              <span className="text-xs text-zinc-500">{song.tempoBpm} BPM</span>
+                              {song.syncStatus === 'pending' && (
+                                <span className="rounded bg-amber-500/10 px-1.5 py-0.5 text-[10px] text-amber-300">
+                                  Pending Sync
+                                </span>
+                              )}
+                            </div>
+
+                            <div className="flex items-center gap-1.5">
+                              <Link
+                                to={`/bank/${songbank.id}/stage?songId=${song.id}`}
+                                className="inline-flex items-center gap-1 rounded-lg bg-zinc-800 px-2.5 py-1 text-xs font-semibold text-zinc-100 hover:bg-zinc-700"
+                              >
+                                <Play className="h-3 w-3 text-amber-400" />
+                                Stage
+                              </Link>
+                              {canEdit && (
+                                <>
+                                  {songbank.churchId && (
+                                    <button
+                                      type="button"
+                                      onClick={() => void handlePushSongToChurch(song)}
+                                      title="Save version back to Church Master Repo"
+                                      className="inline-flex items-center gap-1 rounded-lg bg-zinc-800 px-2 py-1 text-[11px] font-semibold text-sky-300 hover:bg-zinc-700"
+                                    >
+                                      <UploadCloud className="h-3.5 w-3.5" />
+                                      {pushedSongId === song.id ? 'Saved!' : 'Save to Church'}
+                                    </button>
+                                  )}
+                                  <Link
+                                    to={`/bank/${songbank.id}/song/${song.id}/edit`}
+                                    aria-label={`Edit ${song.title} (${badgeLabel})`}
+                                    className="rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"
+                                  >
+                                    <Edit3 className="h-3.5 w-3.5" />
+                                  </Link>
+                                  <button
+                                    type="button"
+                                    onClick={() => void handleDeleteSong(song.id)}
+                                    aria-label={`Delete ${song.title} (${badgeLabel})`}
+                                    className="rounded-lg p-1.5 text-zinc-500 hover:bg-zinc-800 hover:text-rose-300"
+                                  >
+                                    <Trash2 className="h-3.5 w-3.5" />
+                                  </button>
+                                </>
+                              )}
+                            </div>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </li>
+                );
+              })}
             </ul>
           )}
         </section>

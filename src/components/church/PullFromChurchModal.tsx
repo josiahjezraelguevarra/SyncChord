@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Download, Search, X } from 'lucide-react';
+import { Download, GitBranch, Search, X } from 'lucide-react';
+import { SelectField } from '../ui/SelectField';
 import {
   db,
   type LocalChurchSinger,
@@ -60,7 +61,8 @@ export function PullFromChurchModal({
       (s) =>
         s.title.toLowerCase().includes(q) ||
         s.artist.toLowerCase().includes(q) ||
-        s.defaultKey.toLowerCase().includes(q),
+        s.defaultKey.toLowerCase().includes(q) ||
+        (s.versionLabel ?? '').toLowerCase().includes(q),
     );
   }, [songs, search]);
 
@@ -140,10 +142,16 @@ export function PullFromChurchModal({
                   className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-zinc-800 bg-zinc-950/80 p-3.5"
                 >
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       <span className="truncate text-sm font-semibold text-zinc-100">
                         {song.title}
                       </span>
+                      {song.versionLabel && (
+                        <span className="inline-flex items-center gap-1 rounded bg-violet-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-violet-300">
+                          <GitBranch className="h-3 w-3" />
+                          {song.versionLabel}
+                        </span>
+                      )}
                       <span className="rounded bg-zinc-800 px-1.5 py-0.5 font-mono text-[11px] text-amber-300">
                         {song.defaultKey}
                       </span>
@@ -152,27 +160,29 @@ export function PullFromChurchModal({
                   </div>
 
                   <div className="flex items-center gap-2">
-                    <select
-                      aria-label={`Select singer key for ${song.title}`}
+                    <SelectField
+                      ariaLabel={`Select singer key for ${song.title}`}
                       value={selectedKeyId}
-                      onChange={(e) =>
+                      size="sm"
+                      menuMinWidth={190}
+                      className="min-w-[160px]"
+                      options={[
+                        { value: '', label: `Default (${song.defaultKey})` },
+                        ...songKeys.map((k) => {
+                          const singer = singerMap.get(k.singerId);
+                          return {
+                            value: k.id,
+                            label: `${singer?.name ?? 'Singer'} (${k.preferredKey})`,
+                          };
+                        }),
+                      ]}
+                      onChange={(val) =>
                         setSelectedKeyBySong((prev) => ({
                           ...prev,
-                          [song.id]: e.target.value,
+                          [song.id]: val,
                         }))
                       }
-                      className="rounded-lg border border-zinc-700 bg-zinc-900 px-2.5 py-1.5 text-xs text-zinc-200"
-                    >
-                      <option value="">Default ({song.defaultKey})</option>
-                      {songKeys.map((k) => {
-                        const singer = singerMap.get(k.singerId);
-                        return (
-                          <option key={k.id} value={k.id}>
-                            {singer?.name ?? 'Singer'} ({k.preferredKey})
-                          </option>
-                        );
-                      })}
-                    </select>
+                    />
 
                     <button
                       type="button"

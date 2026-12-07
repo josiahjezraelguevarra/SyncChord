@@ -113,3 +113,14 @@ This document tracks implementation progress across all 6 vertical-slice sprints
 - [x] **SC-1004:** Implement `src/lib/backend.ts` and `src/sync/cloudflareWsTransport.ts`; migrate all frontend imports from Supabase
 - [x] **SC-1005:** Add `worker/__tests__/rpc.test.ts` and `src/sync/__tests__/cloudflareWsTransport.test.ts`
 - [x] **SC-1006:** Verify `typecheck` (frontend + worker), full Vitest suite, production PWA build, and push to `origin/dev`
+
+---
+
+## Sprint 11 — Song Versioning (Arrangements & Lyric Cuts) & Styled `SelectField` Component
+**Goal:** Support multiple versions/arrangements of the same song across Songbanks and Church Master Song Repos, and replace all native browser `<select>` elements with a reusable accessible styled `SelectField` component.
+
+- [x] **SC-1101:** Additive D1 SQLite migration (`migrations/0002_song_versions.sql`) + Worker RPC support (`worker/rpc.ts`, `worker/__tests__/rpc.test.ts`)
+- [x] **SC-1102:** Non-destructive Dexie v3 upgrade (`src/db/dexie.ts`), offline FIFO sync (`src/db/syncQueue.ts`), local-first APIs (`src/lib/api.ts`, `src/lib/churchApi.ts`), and grouping helper (`src/lib/songGrouping.ts`)
+- [x] **SC-1103:** Accessible portal-rendered `SelectField` component (`src/components/ui/SelectField.tsx`) + Vitest suite (`src/components/ui/__tests__/SelectField.test.tsx`)
+- [x] **SC-1104:** Song versioning UX (`SongEditorPage`, `ChurchSongEditorPage`, grouped cards in `SongbankPage` & `ChurchHubPage`, `PullFromChurchModal`, `SetlistBuilder`, `SingerKeyModal`, and Live Stage Version Switcher in `LiveStagePage`) + migrate all `<select>` elements to `SelectField`
+- [x] **SC-1105:** Full Vitest verification, local D1 migration check, production build, and push to `origin/dev`

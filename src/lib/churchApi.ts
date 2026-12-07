@@ -62,6 +62,7 @@ interface ServerChurchSongRow {
   church_id: string;
   title: string;
   artist?: string | null;
+  version_label?: string | null;
   default_key: string;
   tempo_bpm: number;
   chordpro_content: string;
@@ -184,6 +185,7 @@ function mapServerChurchSong(row: ServerChurchSongRow): LocalChurchSong {
     churchId: row.church_id,
     title: row.title,
     artist: row.artist ?? '',
+    versionLabel: (row.version_label ?? '').trim(),
     defaultKey: row.default_key || 'C',
     tempoBpm: row.tempo_bpm || 120,
     chordproContent: row.chordpro_content ?? '',
@@ -871,6 +873,7 @@ export async function saveChurchSongLocalFirst(options: {
   songId?: string;
   title: string;
   artist: string;
+  versionLabel?: string;
   defaultKey: string;
   tempoBpm: number;
   chordproContent: string;
@@ -889,12 +892,14 @@ export async function saveChurchSongLocalFirst(options: {
   const online = isBrowserOnline(options.isOnline);
   const songId = options.songId ?? generateUuid();
   const safeBpm = Math.max(20, Math.min(300, Math.round(options.tempoBpm || 120)));
+  const cleanVersionLabel = (options.versionLabel ?? '').trim();
 
   let song: LocalChurchSong = {
     id: songId,
     churchId: options.churchId,
     title: cleanTitle,
     artist: options.artist.trim(),
+    versionLabel: cleanVersionLabel,
     defaultKey: options.defaultKey.trim() || 'C',
     tempoBpm: safeBpm,
     chordproContent: options.chordproContent,
@@ -913,6 +918,7 @@ export async function saveChurchSongLocalFirst(options: {
         p_song_id: songId,
         p_title: song.title,
         p_artist: song.artist,
+        p_version_label: song.versionLabel ?? '',
         p_default_key: song.defaultKey,
         p_tempo_bpm: song.tempoBpm,
         p_chordpro_content: song.chordproContent,
@@ -935,6 +941,7 @@ export async function saveChurchSongLocalFirst(options: {
     payload: {
       title: song.title,
       artist: song.artist,
+      versionLabel: song.versionLabel ?? '',
       defaultKey: song.defaultKey,
       tempoBpm: song.tempoBpm,
       chordproContent: song.chordproContent,
@@ -1228,6 +1235,7 @@ export async function pullChurchSongToSongbank(options: {
     songbankId: options.targetSongbankId,
     title: master.title,
     artist: master.artist,
+    versionLabel: master.versionLabel ?? '',
     originalKey: targetKey,
     tempoBpm: master.tempoBpm,
     chordproContent: transposedContent,
@@ -1256,8 +1264,12 @@ export async function saveSongbankSongToChurchRepo(options: {
     .where('churchId')
     .equals(options.churchId)
     .toArray();
+  const targetTitle = options.song.title.trim().toLowerCase();
+  const targetVersion = (options.song.versionLabel ?? '').trim().toLowerCase();
   const matched = existingSongs.find(
-    (s) => s.title.trim().toLowerCase() === options.song.title.trim().toLowerCase(),
+    (s) =>
+      s.title.trim().toLowerCase() === targetTitle &&
+      (s.versionLabel ?? '').trim().toLowerCase() === targetVersion,
   );
 
   return saveChurchSongLocalFirst({
@@ -1265,6 +1277,7 @@ export async function saveSongbankSongToChurchRepo(options: {
     songId: matched?.id,
     title: options.song.title,
     artist: options.song.artist,
+    versionLabel: options.song.versionLabel ?? '',
     defaultKey: options.song.originalKey,
     tempoBpm: options.song.tempoBpm,
     chordproContent: options.song.chordproContent,

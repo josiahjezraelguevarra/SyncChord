@@ -47,6 +47,7 @@ export interface LocalSong {
   addedByName: string;
   title: string;
   artist: string;
+  versionLabel?: string;
   originalKey: string;
   tempoBpm: number;
   chordproContent: string;
@@ -105,6 +106,7 @@ export interface LocalChurchSong {
   churchId: string;
   title: string;
   artist: string;
+  versionLabel?: string;
   defaultKey: string;
   tempoBpm: number;
   chordproContent: string;
@@ -200,6 +202,35 @@ export class SyncChordDB extends Dexie {
       churchSongs: 'id, churchId, title, updatedAt, syncStatus',
       singerSongKeys: 'id, churchId, churchSongId, singerId, lastSungAt, syncStatus',
     });
+
+    this.version(3)
+      .stores({
+        songbanks: 'id, churchId, viewCode, syncStatus, createdAt',
+        memberships: 'songbankId, memberId, role',
+        rosterCache: 'id, songbankId, memberId',
+        songs: 'id, songbankId, title, updatedAt, syncStatus',
+        setlists: 'id, songbankId, updatedAt, syncStatus',
+        mutationQueue: '++id, songbankId, entityId, operation, createdAt',
+        churches: 'id, memberCode, syncStatus, createdAt',
+        churchMemberships: 'churchId, memberId, role',
+        churchSingers: 'id, churchId, name, syncStatus',
+        churchSongs: 'id, churchId, title, updatedAt, syncStatus',
+        singerSongKeys: 'id, churchId, churchSongId, singerId, lastSungAt, syncStatus',
+      })
+      .upgrade(async (tx) => {
+        await tx
+          .table('songs')
+          .toCollection()
+          .modify((song: { versionLabel?: string }) => {
+            if (song.versionLabel === undefined) song.versionLabel = '';
+          });
+        await tx
+          .table('churchSongs')
+          .toCollection()
+          .modify((song: { versionLabel?: string }) => {
+            if (song.versionLabel === undefined) song.versionLabel = '';
+          });
+      });
   }
 }
 

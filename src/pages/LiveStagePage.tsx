@@ -4,6 +4,7 @@ import {
   ArrowLeft,
   ChevronLeft,
   ChevronRight,
+  GitBranch,
   ListMusic,
   Pause,
   Play,
@@ -17,6 +18,7 @@ import {
 import { ChordSheetViewer } from '../components/stage/ChordSheetViewer';
 import { KeyTransposeBar } from '../components/stage/KeyTransposeBar';
 import { OfflineQrModal } from '../components/stage/OfflineQrModal';
+import { SelectField } from '../components/ui/SelectField';
 import {
   db,
   type LocalMembership,
@@ -34,6 +36,7 @@ import {
   saveStagePreferences,
   type StagePreferences,
 } from '../lib/deviceIdentity';
+import { findSiblingVersions, formatVersionBadge } from '../lib/songGrouping';
 import { useDualBridgeSync } from '../sync/useDualBridgeSync';
 
 export function LiveStagePage() {
@@ -153,6 +156,11 @@ export function LiveStagePage() {
     [songs, activeSongId],
   );
 
+  const siblingVersions = useMemo(
+    () => findSiblingVersions(songs, activeSong),
+    [songs, activeSong],
+  );
+
   const activeSetlist = useMemo(
     () => setlists.find((sl) => sl.id === activeSetlistId) ?? null,
     [setlists, activeSetlistId],
@@ -267,9 +275,36 @@ export function LiveStagePage() {
           </Link>
 
           <div className="min-w-0">
-            <h1 className="truncate text-base font-bold leading-tight">
-              {activeSong ? activeSong.title : songbank?.name || 'Live Stage'}
-            </h1>
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="truncate text-base font-bold leading-tight">
+                {activeSong ? activeSong.title : songbank?.name || 'Live Stage'}
+              </h1>
+              {activeSong && siblingVersions.length === 1 && activeSong.versionLabel && (
+                <span className="inline-flex items-center gap-1 rounded-md bg-violet-500/15 px-2 py-0.5 text-[11px] font-semibold text-violet-300 ring-1 ring-violet-500/30">
+                  <GitBranch className="h-3 w-3" />
+                  {activeSong.versionLabel}
+                </span>
+              )}
+              {activeSong && siblingVersions.length > 1 && (
+                <SelectField
+                  ariaLabel="Song version"
+                  value={activeSong.id}
+                  size="sm"
+                  theme={prefs.theme}
+                  menuMinWidth={190}
+                  leadingIcon={<GitBranch className="h-3.5 w-3.5 text-amber-400" />}
+                  options={siblingVersions.map((ver) => ({
+                    value: ver.id,
+                    label: formatVersionBadge(ver.versionLabel, 'Default'),
+                    badge: ver.originalKey,
+                  }))}
+                  onChange={(chosenId) => {
+                    const chosen = siblingVersions.find((v) => v.id === chosenId);
+                    if (chosen) selectSong(chosen);
+                  }}
+                />
+              )}
+            </div>
             <p className="truncate text-[11px] text-zinc-400">
               {activeSong
                 ? `${activeSong.artist || 'SyncChord'} • ${activeSong.tempoBpm} BPM`
@@ -489,7 +524,14 @@ export function LiveStagePage() {
                           : 'bg-zinc-950 text-zinc-200 hover:bg-zinc-800'
                       }`}
                     >
-                      <span className="truncate">{song.title}</span>
+                      <span className="flex min-w-0 items-center gap-1.5">
+                        <span className="truncate">{song.title}</span>
+                        {song.versionLabel && (
+                          <span className="shrink-0 rounded bg-violet-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-violet-300">
+                            {song.versionLabel}
+                          </span>
+                        )}
+                      </span>
                       <span className="ml-2 font-mono text-amber-400">{song.originalKey}</span>
                     </button>
                   ))}

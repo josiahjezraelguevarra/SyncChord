@@ -33,6 +33,7 @@ interface SongRow {
   added_by_name: string;
   title: string;
   artist: string;
+  version_label: string;
   original_key: string;
   tempo_bpm: number;
   chordpro_content: string;
@@ -87,6 +88,7 @@ interface ChurchSongRow {
   church_id: string;
   title: string;
   artist: string;
+  version_label: string;
   default_key: string;
   tempo_bpm: number;
   chordpro_content: string;
@@ -376,7 +378,7 @@ export async function executeRpc(
         .all<SongbankDeviceRow>();
 
       const songsRes = await db
-        .prepare('SELECT * FROM songs WHERE songbank_id = ? ORDER BY title ASC, updated_at DESC')
+        .prepare('SELECT * FROM songs WHERE songbank_id = ? ORDER BY title ASC, version_label ASC, updated_at DESC')
         .bind(songbankId)
         .all<SongRow>();
 
@@ -422,6 +424,7 @@ export async function executeRpc(
       const songId = optStr(params.p_song_id) ?? crypto.randomUUID();
       const title = str(params.p_title).trim();
       const artist = str(params.p_artist);
+      const versionLabel = str(params.p_version_label).trim();
       const originalKey = optStr(params.p_original_key) ?? 'C';
       const tempoBpm = clampInt(params.p_tempo_bpm, 120, 20, 300);
       const content = str(params.p_chordpro_content);
@@ -445,10 +448,10 @@ export async function executeRpc(
         }
         await db
           .prepare(
-            `UPDATE songs SET title = ?, artist = ?, original_key = ?, tempo_bpm = ?, chordpro_content = ?, updated_at = ?
+            `UPDATE songs SET title = ?, artist = ?, version_label = ?, original_key = ?, tempo_bpm = ?, chordpro_content = ?, updated_at = ?
              WHERE id = ? AND songbank_id = ?`,
           )
-          .bind(title, artist, originalKey, tempoBpm, content, now, songId, songbankId)
+          .bind(title, artist, versionLabel, originalKey, tempoBpm, content, now, songId, songbankId)
           .run();
       } else {
         if (dev.role !== 'md' && !dev.can_add_songs) {
@@ -456,10 +459,10 @@ export async function executeRpc(
         }
         await db
           .prepare(
-            `INSERT INTO songs (id, songbank_id, added_by_name, title, artist, original_key, tempo_bpm, chordpro_content, updated_at)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            `INSERT INTO songs (id, songbank_id, added_by_name, title, artist, version_label, original_key, tempo_bpm, chordpro_content, updated_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           )
-          .bind(songId, songbankId, dev.stage_name, title, artist, originalKey, tempoBpm, content, now)
+          .bind(songId, songbankId, dev.stage_name, title, artist, versionLabel, originalKey, tempoBpm, content, now)
           .run();
       }
 
@@ -804,7 +807,7 @@ export async function executeRpc(
       const mappedRole = mapChurchRoleToSongbankRole(dev.role);
       const [singers, songs, keys, banks] = await Promise.all([
         db.prepare('SELECT * FROM church_singers WHERE church_id = ? ORDER BY name ASC').bind(churchId).all<ChurchSingerRow>(),
-        db.prepare('SELECT * FROM church_songs WHERE church_id = ? ORDER BY title ASC').bind(churchId).all<ChurchSongRow>(),
+        db.prepare('SELECT * FROM church_songs WHERE church_id = ? ORDER BY title ASC, version_label ASC, updated_at DESC').bind(churchId).all<ChurchSongRow>(),
         db.prepare('SELECT * FROM church_song_singer_keys WHERE church_id = ? ORDER BY updated_at DESC').bind(churchId).all<SingerKeyRow>(),
         db.prepare('SELECT * FROM songbanks WHERE church_id = ? ORDER BY created_at DESC').bind(churchId).all<SongbankRow>(),
       ]);
@@ -1034,6 +1037,7 @@ export async function executeRpc(
       const songId = optStr(params.p_song_id) ?? crypto.randomUUID();
       const title = str(params.p_title).trim();
       const artist = str(params.p_artist);
+      const versionLabel = str(params.p_version_label).trim();
       const defaultKey = optStr(params.p_default_key) ?? 'C';
       const tempoBpm = clampInt(params.p_tempo_bpm, 120, 20, 300);
       const content = str(params.p_chordpro_content);
@@ -1054,18 +1058,18 @@ export async function executeRpc(
         if (existing.church_id !== churchId) throw new RpcHttpError('Song does not belong to this Church', 403);
         await db
           .prepare(
-            `UPDATE church_songs SET title = ?, artist = ?, default_key = ?, tempo_bpm = ?, chordpro_content = ?, updated_at = ?
+            `UPDATE church_songs SET title = ?, artist = ?, version_label = ?, default_key = ?, tempo_bpm = ?, chordpro_content = ?, updated_at = ?
              WHERE id = ? AND church_id = ?`,
           )
-          .bind(title, artist, defaultKey, tempoBpm, content, now, songId, churchId)
+          .bind(title, artist, versionLabel, defaultKey, tempoBpm, content, now, songId, churchId)
           .run();
       } else {
         await db
           .prepare(
-            `INSERT INTO church_songs (id, church_id, title, artist, default_key, tempo_bpm, chordpro_content, added_by_name, updated_at)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            `INSERT INTO church_songs (id, church_id, title, artist, version_label, default_key, tempo_bpm, chordpro_content, added_by_name, updated_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           )
-          .bind(songId, churchId, title, artist, defaultKey, tempoBpm, content, dev.stage_name, now)
+          .bind(songId, churchId, title, artist, versionLabel, defaultKey, tempoBpm, content, dev.stage_name, now)
           .run();
       }
       return db.prepare('SELECT * FROM church_songs WHERE id = ?').bind(songId).first<ChurchSongRow>();

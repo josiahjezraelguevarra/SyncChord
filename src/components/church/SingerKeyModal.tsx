@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useMemo, useState } from 'react';
 import { Mic, Save, Trash2, X } from 'lucide-react';
 import type { LocalChurchSinger, LocalChurchSong, LocalSingerSongKey } from '../../db/dexie';
 import { ALL_KEYS, calculateCapo } from '../../lib/chordEngine';
@@ -6,6 +6,9 @@ import {
   deleteSingerSongKeyLocalFirst,
   saveSingerSongKeyLocalFirst,
 } from '../../lib/churchApi';
+import { SelectField } from '../ui/SelectField';
+
+const KEY_OPTIONS = ALL_KEYS.map((k) => ({ value: k, label: k }));
 
 interface SingerKeyModalProps {
   isOpen: boolean;
@@ -56,6 +59,20 @@ export function SingerKeyModal({
     }
     setError(null);
   }, [isOpen, song, editingKey, singers]);
+
+  const capoOptions = useMemo(
+    () => [
+      { value: '0', label: 'No Capo' },
+      ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((fret) => {
+        const info = calculateCapo(preferredKey, fret);
+        return {
+          value: String(fret),
+          label: `Capo ${fret} (Play ${info.playedKey})`,
+        };
+      }),
+    ],
+    [preferredKey],
+  );
 
   if (!isOpen || !song) return null;
 
@@ -113,7 +130,8 @@ export function SingerKeyModal({
                 {editingKey ? 'Edit Singer Key' : 'Add Singer Key'}
               </h2>
               <p className="text-xs text-zinc-400">
-                {song.title} (Default: {song.defaultKey})
+                {song.title}
+                {song.versionLabel ? ` · ${song.versionLabel}` : ''} (Default: {song.defaultKey})
               </p>
             </div>
           </div>
@@ -185,18 +203,15 @@ export function SingerKeyModal({
               >
                 Preferred Key
               </label>
-              <select
+              <SelectField
                 id="singer-key-select"
                 value={preferredKey}
-                onChange={(e) => setPreferredKey(e.target.value)}
-                className="mt-1.5 w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm font-bold text-amber-300"
-              >
-                {ALL_KEYS.map((k) => (
-                  <option key={k} value={k}>
-                    {k}
-                  </option>
-                ))}
-              </select>
+                options={KEY_OPTIONS}
+                tone="accent"
+                className="mt-1.5"
+                menuMinWidth={110}
+                onChange={setPreferredKey}
+              />
             </div>
 
             <div>
@@ -206,22 +221,14 @@ export function SingerKeyModal({
               >
                 Capo (Optional)
               </label>
-              <select
+              <SelectField
                 id="singer-capo-select"
-                value={capoFret}
-                onChange={(e) => setCapoFret(Number(e.target.value))}
-                className="mt-1.5 w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-200"
-              >
-                <option value={0}>No Capo</option>
-                {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((fret) => {
-                  const info = calculateCapo(preferredKey, fret);
-                  return (
-                    <option key={fret} value={fret}>
-                      Capo {fret} (Play {info.playedKey})
-                    </option>
-                  );
-                })}
-              </select>
+                value={String(capoFret)}
+                options={capoOptions}
+                className="mt-1.5"
+                menuMinWidth={180}
+                onChange={(val) => setCapoFret(Number(val))}
+              />
             </div>
           </div>
 

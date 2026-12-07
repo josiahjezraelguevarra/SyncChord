@@ -50,6 +50,7 @@ interface ServerSongRow {
   added_by_name: string;
   title: string;
   artist: string;
+  version_label?: string | null;
   original_key: string;
   tempo_bpm: number;
   chordpro_content: string;
@@ -143,6 +144,7 @@ function mapServerSong(row: ServerSongRow): LocalSong {
     addedByName: row.added_by_name,
     title: row.title,
     artist: row.artist ?? '',
+    versionLabel: (row.version_label ?? '').trim(),
     originalKey: row.original_key || 'C',
     tempoBpm: row.tempo_bpm || 120,
     chordproContent: row.chordpro_content ?? '',
@@ -542,6 +544,7 @@ export interface SaveSongOptions {
   songId?: string;
   title: string;
   artist: string;
+  versionLabel?: string;
   originalKey: string;
   tempoBpm: number;
   chordproContent: string;
@@ -571,12 +574,15 @@ export async function saveSongLocalFirst(
   const now = new Date().toISOString();
   const safeBpm = Math.max(20, Math.min(300, Math.round(options.tempoBpm || 120)));
 
+  const cleanVersionLabel = (options.versionLabel ?? '').trim();
+
   let song: LocalSong = {
     id: songId,
     songbankId: options.songbankId,
     addedByName: options.addedByName.trim() || 'Musician',
     title: cleanTitle,
     artist: options.artist.trim(),
+    versionLabel: cleanVersionLabel,
     originalKey: options.originalKey.trim() || 'C',
     tempoBpm: safeBpm,
     chordproContent: options.chordproContent,
@@ -594,6 +600,7 @@ export async function saveSongLocalFirst(
         p_song_id: songId,
         p_title: song.title,
         p_artist: song.artist,
+        p_version_label: song.versionLabel ?? '',
         p_original_key: song.originalKey,
         p_tempo_bpm: song.tempoBpm,
         p_chordpro_content: song.chordproContent,
@@ -617,6 +624,7 @@ export async function saveSongLocalFirst(
     payload: {
       title: song.title,
       artist: song.artist,
+      versionLabel: song.versionLabel ?? '',
       originalKey: song.originalKey,
       tempoBpm: song.tempoBpm,
       chordproContent: song.chordproContent,

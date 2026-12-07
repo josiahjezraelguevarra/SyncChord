@@ -151,12 +151,81 @@ function createMockD1(): D1Database {
           return { results: [] as T[] };
         }
 
-        // Songs & Setlists (basic snapshot queries)
+        // Songs & Setlists (basic snapshot & upsert queries)
         if (clean.startsWith('SELECT * FROM songs WHERE songbank_id = ?')) {
           return { results: tables.songs.filter((r) => r.songbank_id === args[0]) as T[] };
         }
+        if (clean.startsWith('SELECT * FROM songs WHERE id = ?')) {
+          return { results: tables.songs.filter((r) => r.id === args[0]) as T[] };
+        }
+        if (clean.startsWith('INSERT INTO songs')) {
+          tables.songs.push({
+            id: args[0],
+            songbank_id: args[1],
+            added_by_name: args[2],
+            title: args[3],
+            artist: args[4],
+            version_label: args[5],
+            original_key: args[6],
+            tempo_bpm: args[7],
+            chordpro_content: args[8],
+            updated_at: args[9],
+          });
+          return { results: [] as T[] };
+        }
+        if (clean.startsWith('UPDATE songs SET title = ?')) {
+          for (const r of tables.songs) {
+            if (r.id === args[7] && r.songbank_id === args[8]) {
+              r.title = args[0];
+              r.artist = args[1];
+              r.version_label = args[2];
+              r.original_key = args[3];
+              r.tempo_bpm = args[4];
+              r.chordpro_content = args[5];
+              r.updated_at = args[6];
+            }
+          }
+          return { results: [] as T[] };
+        }
         if (clean.startsWith('SELECT * FROM setlists WHERE songbank_id = ?')) {
           return { results: tables.setlists.filter((r) => r.songbank_id === args[0]) as T[] };
+        }
+
+        // Church master songs
+        if (clean.startsWith('SELECT * FROM church_songs WHERE id = ?')) {
+          return { results: tables.church_songs.filter((r) => r.id === args[0]) as T[] };
+        }
+        if (clean.startsWith('SELECT * FROM church_songs WHERE church_id = ?')) {
+          return { results: tables.church_songs.filter((r) => r.church_id === args[0]) as T[] };
+        }
+        if (clean.startsWith('INSERT INTO church_songs')) {
+          tables.church_songs.push({
+            id: args[0],
+            church_id: args[1],
+            title: args[2],
+            artist: args[3],
+            version_label: args[4],
+            default_key: args[5],
+            tempo_bpm: args[6],
+            chordpro_content: args[7],
+            added_by_name: args[8],
+            updated_at: args[9],
+          });
+          return { results: [] as T[] };
+        }
+        if (clean.startsWith('UPDATE church_songs SET title = ?')) {
+          for (const r of tables.church_songs) {
+            if (r.id === args[7] && r.church_id === args[8]) {
+              r.title = args[0];
+              r.artist = args[1];
+              r.version_label = args[2];
+              r.default_key = args[3];
+              r.tempo_bpm = args[4];
+              r.chordpro_content = args[5];
+              r.updated_at = args[6];
+            }
+          }
+          return { results: [] as T[] };
         }
 
         // Churches
@@ -297,5 +366,90 @@ describe('worker executeRpc (D1 SQLite)', () => {
     expect(church.church.admin_code).toBe('CH-1111');
     expect(church.device.role).toBe('admin');
     expect(church.device.device_id).toBeUndefined();
+  });
+
+  it('stores and preserves distinct version_label arrangements for Songbank and Church songs', async () => {
+    const d1 = createMockD1();
+
+    await executeRpc(d1, 'create_songbank', {
+      p_id: 'bank-v',
+      p_name: 'Worship Bank',
+      p_md_code: 'MD-1111',
+      p_collab_code: 'EDIT-2222',
+      p_view_code: 'JAM-3333',
+      p_device_id: 'dev-md',
+      p_stage_name: 'Josiah',
+    });
+
+    const bankV1 = (await executeRpc(d1, 'upsert_song', {
+      p_songbank_id: 'bank-v',
+      p_device_id: 'dev-md',
+      p_song_id: 's-orig',
+      p_title: 'Goodness of God',
+      p_artist: 'Bethel',
+      p_version_label: 'Original',
+      p_original_key: 'G',
+      p_tempo_bpm: 63,
+      p_chordpro_content: '[G]All my life',
+    })) as Record<string, unknown>;
+
+    const bankV2 = (await executeRpc(d1, 'upsert_song', {
+      p_songbank_id: 'bank-v',
+      p_device_id: 'dev-md',
+      p_song_id: 's-acoustic',
+      p_title: 'Goodness of God',
+      p_artist: 'Bethel',
+      p_version_label: 'Acoustic',
+      p_original_key: 'A',
+      p_tempo_bpm: 60,
+      p_chordpro_content: '[A]All my life (Acoustic)',
+    })) as Record<string, unknown>;
+
+    expect(bankV1.version_label).toBe('Original');
+    expect(bankV2.version_label).toBe('Acoustic');
+
+    const snapshot = (await executeRpc(d1, 'get_songbank_snapshot', {
+      p_songbank_id: 'bank-v',
+      p_device_id: 'dev-md',
+    })) as { songs: Array<Record<string, unknown>> };
+    expect(snapshot.songs).toHaveLength(2);
+
+    await executeRpc(d1, 'create_church', {
+      p_id: 'ch-v',
+      p_name: 'Grace Church',
+      p_location: 'Main',
+      p_admin_code: 'CH-4444',
+      p_leader_code: 'LEAD-5555',
+      p_member_code: 'TEAM-6666',
+      p_device_id: 'dev-admin',
+      p_stage_name: 'Leader',
+    });
+
+    const chV1 = (await executeRpc(d1, 'upsert_church_song', {
+      p_church_id: 'ch-v',
+      p_device_id: 'dev-admin',
+      p_song_id: 'cs-orig',
+      p_title: 'Way Maker',
+      p_artist: 'Sinach',
+      p_version_label: 'Original',
+      p_default_key: 'E',
+      p_tempo_bpm: 68,
+      p_chordpro_content: '[E]Way maker',
+    })) as Record<string, unknown>;
+
+    const chV2 = (await executeRpc(d1, 'upsert_church_song', {
+      p_church_id: 'ch-v',
+      p_device_id: 'dev-admin',
+      p_song_id: 'cs-youth',
+      p_title: 'Way Maker',
+      p_artist: 'Sinach',
+      p_version_label: 'Youth',
+      p_default_key: 'F#',
+      p_tempo_bpm: 74,
+      p_chordpro_content: '[F#]Way maker (Youth tag)',
+    })) as Record<string, unknown>;
+
+    expect(chV1.version_label).toBe('Original');
+    expect(chV2.version_label).toBe('Youth');
   });
 });

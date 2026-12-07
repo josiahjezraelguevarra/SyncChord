@@ -36,7 +36,8 @@ describe('KeyTransposeBar', () => {
 
     // Open Local Override drawer
     await user.click(screen.getByRole('button', { name: /Local Override/i }));
-    await user.selectOptions(screen.getByLabelText(/Personal Capo/i), '2');
+    await user.click(screen.getByLabelText(/Personal Capo/i));
+    await user.click(screen.getByRole('option', { name: /Capo 2/i }));
     await user.click(screen.getByRole('button', { name: /NNS \(1-4-5\)/i }));
     await user.click(screen.getByRole('button', { name: /Lock My View/i }));
 

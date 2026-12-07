@@ -1,39 +1,49 @@
-import { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Code2, Hand, Save } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { ArrowLeft, Code2, GitBranch, Hand, Save } from 'lucide-react';
 import { RawChordProEditor } from '../components/editor/RawChordProEditor';
 import { TapToDropEditor } from '../components/editor/TapToDropEditor';
+import { SelectField } from '../components/ui/SelectField';
 import { db } from '../db/dexie';
 import { ALL_KEYS } from '../lib/chordEngine';
 import { saveChurchSongLocalFirst } from '../lib/churchApi';
 import { getStageName } from '../lib/deviceIdentity';
+import { VERSION_PRESETS } from '../lib/songGrouping';
 
 type EditorMode = 'tap' | 'raw';
+const KEY_OPTIONS = ALL_KEYS.map((k) => ({ value: k, label: k }));
 
 export function ChurchSongEditorPage() {
   const { churchId = '', songId } = useParams<{ churchId: string; songId?: string }>();
+  const [searchParams] = useSearchParams();
+  const fromVersionOf = searchParams.get('fromVersionOf') ?? '';
   const navigate = useNavigate();
+  const versionInputRef = useRef<HTMLInputElement | null>(null);
 
   const [mode, setMode] = useState<EditorMode>('raw');
   const [title, setTitle] = useState('');
   const [artist, setArtist] = useState('');
+  const [versionLabel, setVersionLabel] = useState('');
+  const [loadedVersionLabel, setLoadedVersionLabel] = useState('');
+  const [sourceVersionInfo, setSourceVersionInfo] = useState<string | null>(null);
   const [defaultKey, setDefaultKey] = useState('G');
   const [previewKey, setPreviewKey] = useState('G');
   const [tempoBpm, setTempoBpm] = useState(120);
   const [chordproContent, setChordproContent] = useState('');
-  const [loading, setLoading] = useState(Boolean(songId));
+  const [loading, setLoading] = useState(Boolean(songId || fromVersionOf));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!songId) {
+    if (!songId && !fromVersionOf) {
       setLoading(false);
       return;
     }
 
     let cancelled = false;
+    const targetId = songId || fromVersionOf;
     db.churchSongs
-      .get(songId)
+      .get(targetId)
       .then((existing) => {
         if (cancelled) return;
         if (!existing) {
@@ -45,6 +55,20 @@ export function ChurchSongEditorPage() {
           setPreviewKey(existing.defaultKey || 'C');
           setTempoBpm(existing.tempoBpm || 120);
           setChordproContent(existing.chordproContent);
+          if (songId) {
+            const existingVersion = existing.versionLabel ?? '';
+            setVersionLabel(existingVersion);
+            setLoadedVersionLabel(existingVersion);
+            setSourceVersionInfo(null);
+          } else {
+            setVersionLabel('');
+            setLoadedVersionLabel('');
+            setSourceVersionInfo(
+              existing.versionLabel
+                ? `${existing.title} (${existing.versionLabel})`
+                : existing.title,
+            );
+          }
         }
       })
       .finally(() => {
@@ -54,7 +78,7 @@ export function ChurchSongEditorPage() {
     return () => {
       cancelled = true;
     };
-  }, [songId]);
+  }, [songId, fromVersionOf]);
 
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
@@ -67,6 +91,7 @@ export function ChurchSongEditorPage() {
         songId,
         title,
         artist,
+        versionLabel,
         defaultKey,
         tempoBpm,
         chordproContent,
@@ -75,6 +100,38 @@ export function ChurchSongEditorPage() {
       navigate(`/church/${churchId}`);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Unable to save master song.');
+      setSaving(false);
+    }
+  }
+
+  async function handleSaveAsNewVersion() {
+    if (!churchId || saving) return;
+    const cleanNext = versionLabel.trim();
+    const cleanOrig = loadedVersionLabel.trim();
+    if (!cleanNext || cleanNext.toLowerCase() === cleanOrig.toLowerCase()) {
+      setError(
+        'Enter a distinct Version / Arrangement name (e.g. Acoustic, Live, v2) to save as a new version.',
+      );
+      versionInputRef.current?.focus();
+      return;
+    }
+
+    setError(null);
+    setSaving(true);
+    try {
+      await saveChurchSongLocalFirst({
+        churchId,
+        title,
+        artist,
+        versionLabel: cleanNext,
+        defaultKey,
+        tempoBpm,
+        chordproContent,
+        addedByName: getStageName() || 'Leader',
+      });
+      navigate(`/church/${churchId}`);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Unable to save new master song version.');
       setSaving(false);
     }
   }
@@ -133,6 +190,18 @@ export function ChurchSongEditorPage() {
               </button>
             </div>
 
+            {songId && (
+              <button
+                type="button"
+                disabled={saving || !title.trim()}
+                onClick={() => void handleSaveAsNewVersion()}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-amber-500/40 bg-amber-500/15 px-3.5 py-2 text-xs font-semibold text-amber-200 hover:bg-amber-500/25 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <GitBranch className="h-3.5 w-3.5" />
+                Save as New Version
+              </button>
+            )}
+
             <button
               type="submit"
               disabled={saving || !title.trim()}
@@ -143,6 +212,17 @@ export function ChurchSongEditorPage() {
             </button>
           </div>
         </header>
+
+        {sourceVersionInfo && (
+          <div className="flex items-center gap-2 rounded-xl border border-amber-500/35 bg-amber-500/10 px-4 py-2.5 text-xs text-amber-200">
+            <GitBranch className="h-4 w-4 shrink-0 text-amber-400" />
+            <span>
+              Creating a new arrangement/version based on{' '}
+              <strong className="text-amber-100">{sourceVersionInfo}</strong>. Enter a version label
+              below before saving.
+            </span>
+          </div>
+        )}
 
         {error && (
           <p className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-2.5 text-xs text-rose-200">
@@ -193,21 +273,18 @@ export function ChurchSongEditorPage() {
             >
               Default Key
             </label>
-            <select
+            <SelectField
               id="church-song-key"
               value={defaultKey}
-              onChange={(e) => {
-                setDefaultKey(e.target.value);
-                setPreviewKey(e.target.value);
+              options={KEY_OPTIONS}
+              tone="accent"
+              className="mt-1"
+              menuMinWidth={100}
+              onChange={(val) => {
+                setDefaultKey(val);
+                setPreviewKey(val);
               }}
-              className="mt-1 w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm font-semibold text-amber-300"
-            >
-              {ALL_KEYS.map((k) => (
-                <option key={k} value={k}>
-                  {k}
-                </option>
-              ))}
-            </select>
+            />
           </div>
 
           <div className="sm:col-span-2">
@@ -227,23 +304,57 @@ export function ChurchSongEditorPage() {
               className="mt-1 w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-50"
             />
           </div>
+
+          <div className="sm:col-span-12">
+            <label
+              htmlFor="church-song-version"
+              className="block text-[11px] font-semibold uppercase tracking-wider text-zinc-400"
+            >
+              Version / Arrangement (Optional — e.g. Original, Acoustic, Youth Cut)
+            </label>
+            <div className="mt-1 flex flex-wrap items-center gap-2">
+              <input
+                ref={versionInputRef}
+                id="church-song-version"
+                type="text"
+                value={versionLabel}
+                onChange={(e) => setVersionLabel(e.target.value)}
+                placeholder="e.g. Acoustic, Extended Bridge, Bilingual"
+                className="min-w-[220px] flex-1 rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-50 focus:border-amber-400 focus:outline-none"
+              />
+              <div className="flex flex-wrap items-center gap-1.5">
+                {VERSION_PRESETS.map((preset) => (
+                  <button
+                    key={preset}
+                    type="button"
+                    onClick={() => setVersionLabel(preset)}
+                    className={`rounded-lg px-2.5 py-1 text-xs font-medium transition ${
+                      versionLabel.trim().toLowerCase() === preset.toLowerCase()
+                        ? 'bg-amber-500/20 text-amber-300 ring-1 ring-amber-400/50'
+                        : 'bg-zinc-950 text-zinc-400 ring-1 ring-zinc-800 hover:bg-zinc-800 hover:text-zinc-200'
+                    }`}
+                  >
+                    {preset}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
         </section>
 
         {mode === 'raw' && (
           <div className="flex items-center justify-end gap-2 text-xs text-zinc-400">
             <label htmlFor="church-preview-key">Preview Transposed Key:</label>
-            <select
+            <SelectField
               id="church-preview-key"
               value={previewKey}
-              onChange={(e) => setPreviewKey(e.target.value)}
-              className="rounded-lg border border-zinc-700 bg-zinc-900 px-2.5 py-1 font-mono text-xs font-semibold text-amber-300"
-            >
-              {ALL_KEYS.map((k) => (
-                <option key={k} value={k}>
-                  {k}
-                </option>
-              ))}
-            </select>
+              options={KEY_OPTIONS}
+              size="sm"
+              tone="accent"
+              menuMinWidth={96}
+              className="w-24"
+              onChange={setPreviewKey}
+            />
           </div>
         )}
 

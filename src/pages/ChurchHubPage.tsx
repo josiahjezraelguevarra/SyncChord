@@ -8,6 +8,7 @@ import {
   Church,
   Edit3,
   FolderPlus,
+  GitBranch,
   Mic,
   Music,
   Plus,
@@ -19,6 +20,7 @@ import {
 } from 'lucide-react';
 import { ChurchShareCodesModal } from '../components/church/ChurchShareCodesModal';
 import { SingerKeyModal } from '../components/church/SingerKeyModal';
+import { SelectField } from '../components/ui/SelectField';
 import {
   db,
   type LocalChurch,
@@ -40,6 +42,7 @@ import {
   saveChurchSingerLocalFirst,
 } from '../lib/churchApi';
 import { getStageName } from '../lib/deviceIdentity';
+import { formatVersionBadge, groupSongsByTitle } from '../lib/songGrouping';
 
 type HubTab = 'songs' | 'singers' | 'songbanks';
 
@@ -164,10 +167,35 @@ export function ChurchHubPage() {
         song.title.toLowerCase().includes(q) ||
         song.artist.toLowerCase().includes(q) ||
         song.defaultKey.toLowerCase().includes(q) ||
+        (song.versionLabel ?? '').toLowerCase().includes(q) ||
         singerNamesMatch
       );
     });
   }, [songs, searchQuery, singerFilterId, keysBySong, singerMap]);
+
+  const groupedSongs = useMemo(() => groupSongsByTitle(filteredSongs), [filteredSongs]);
+
+  const singerFilterOptions = useMemo(
+    () => [
+      { value: '', label: 'All Singers' },
+      ...singers.map((s) => ({
+        value: s.id,
+        label: `Singer: ${s.name}`,
+        badge: s.vocalTag || undefined,
+      })),
+    ],
+    [singers],
+  );
+
+  const songbankDestOptions = useMemo(
+    () =>
+      songbanks.map((b) => ({
+        value: b.id,
+        label: b.name,
+        badge: b.viewCode,
+      })),
+    [songbanks],
+  );
 
   function showToast(msg: string) {
     setToastMsg(msg);
@@ -390,19 +418,12 @@ export function ChurchHubPage() {
               />
             </div>
 
-            <select
-              aria-label="Filter by singer"
+            <SelectField
+              ariaLabel="Filter by singer"
               value={singerFilterId}
-              onChange={(e) => setSingerFilterId(e.target.value)}
-              className="rounded-xl border border-zinc-800 bg-zinc-900/80 px-3 py-2.5 text-sm text-zinc-200"
-            >
-              <option value="">All Singers</option>
-              {singers.map((s) => (
-                <option key={s.id} value={s.id}>
-                  Singer: {s.name}
-                </option>
-              ))}
-            </select>
+              options={singerFilterOptions}
+              onChange={setSingerFilterId}
+            />
           </div>
 
           {filteredSongs.length === 0 ? (
@@ -416,164 +437,248 @@ export function ChurchHubPage() {
             </div>
           ) : (
             <ul className="space-y-3">
-              {filteredSongs.map((song) => {
-                const sKeys = keysBySong.get(song.id) ?? [];
-                const totalSung = sKeys.reduce((sum, k) => sum + k.timesSung, 0);
+              {groupedSongs.map((group) => {
+                const isMulti = group.versions.length > 1;
+                const primarySong = group.versions[0];
 
-                return (
-                  <li
-                    key={song.id}
-                    className="space-y-3 rounded-2xl border border-zinc-800 bg-zinc-900/70 p-4"
-                  >
-                    <div className="flex flex-wrap items-start justify-between gap-3">
-                      <div>
-                        <div className="flex flex-wrap items-center gap-2">
-                          <h2 className="text-base font-bold text-zinc-50">{song.title}</h2>
-                          <span className="rounded bg-zinc-800 px-2 py-0.5 font-mono text-xs font-bold text-amber-300">
-                            Default: {song.defaultKey}
-                          </span>
-                          <span className="text-xs text-zinc-500">{song.tempoBpm} BPM</span>
-                          {totalSung > 0 && (
-                            <span className="rounded bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-emerald-300">
-                              Sung {totalSung}&times;
+                const renderVersionBody = (song: LocalChurchSong, nested: boolean) => {
+                  const sKeys = keysBySong.get(song.id) ?? [];
+                  const totalSung = sKeys.reduce((sum, k) => sum + k.timesSung, 0);
+                  const versionText = formatVersionBadge(song.versionLabel, 'Default');
+                  const versionLabelTag = song.versionLabel
+                    ? `${song.versionLabel} (${song.defaultKey})`
+                    : `Default (${song.defaultKey})`;
+
+                  return (
+                    <div
+                      key={song.id}
+                      className={
+                        nested
+                          ? 'space-y-2.5 rounded-xl border border-zinc-800/90 bg-zinc-950/80 p-3.5'
+                          : 'space-y-3'
+                      }
+                    >
+                      <div className="flex flex-wrap items-start justify-between gap-3">
+                        <div>
+                          <div className="flex flex-wrap items-center gap-2">
+                            {nested ? (
+                              <span className="inline-flex items-center gap-1 rounded bg-violet-500/15 px-2 py-0.5 text-xs font-semibold text-violet-300 ring-1 ring-violet-500/30">
+                                <GitBranch className="h-3 w-3" />
+                                {versionText}
+                              </span>
+                            ) : (
+                              <>
+                                <h2 className="text-base font-bold text-zinc-50">{song.title}</h2>
+                                {song.versionLabel && (
+                                  <span className="inline-flex items-center gap-1 rounded bg-violet-500/15 px-2 py-0.5 text-[11px] font-semibold text-violet-300 ring-1 ring-violet-500/30">
+                                    <GitBranch className="h-3 w-3" />
+                                    {song.versionLabel}
+                                  </span>
+                                )}
+                              </>
+                            )}
+                            <span className="rounded bg-zinc-800 px-2 py-0.5 font-mono text-xs font-bold text-amber-300">
+                              Default: {song.defaultKey}
                             </span>
+                            <span className="text-xs text-zinc-500">{song.tempoBpm} BPM</span>
+                            {totalSung > 0 && (
+                              <span className="rounded bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-emerald-300">
+                                Sung {totalSung}&times;
+                              </span>
+                            )}
+                          </div>
+                          {!nested && song.artist && (
+                            <p className="mt-0.5 text-xs text-zinc-400">{song.artist}</p>
                           )}
                         </div>
-                        {song.artist && (
-                          <p className="mt-0.5 text-xs text-zinc-400">{song.artist}</p>
-                        )}
-                      </div>
 
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        {canEdit && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setEditingKey(null);
-                              setKeyModalSong(song);
-                            }}
-                            className="inline-flex items-center gap-1 rounded-xl bg-zinc-800 px-3 py-1.5 text-xs font-semibold text-amber-300 hover:bg-zinc-700"
-                          >
-                            <Plus className="h-3.5 w-3.5" />
-                            Singer Key
-                          </button>
-                        )}
-
-                        {songbanks.length > 0 && canEdit && (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setSendTarget({
-                                song,
-                                label: `Default (${song.defaultKey})`,
-                              })
-                            }
-                            className="inline-flex items-center gap-1 rounded-xl bg-zinc-800 px-3 py-1.5 text-xs font-semibold text-zinc-100 hover:bg-zinc-700"
-                          >
-                            <Send className="h-3.5 w-3.5 text-sky-400" />
-                            Send to Songbank
-                          </button>
-                        )}
-
-                        {canEdit && (
-                          <>
-                            <Link
-                              to={`/church/${church.id}/song/${song.id}/edit`}
-                              aria-label={`Edit ${song.title}`}
-                              className="rounded-lg p-2 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"
-                            >
-                              <Edit3 className="h-4 w-4" />
-                            </Link>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {canEdit && (
                             <button
                               type="button"
-                              onClick={() => void handleDeleteSong(song.id)}
-                              aria-label={`Delete ${song.title}`}
-                              className="rounded-lg p-2 text-zinc-500 hover:bg-zinc-800 hover:text-rose-300"
+                              onClick={() => {
+                                setEditingKey(null);
+                                setKeyModalSong(song);
+                              }}
+                              className="inline-flex items-center gap-1 rounded-xl bg-zinc-800 px-3 py-1.5 text-xs font-semibold text-amber-300 hover:bg-zinc-700"
                             >
-                              <Trash2 className="h-4 w-4" />
+                              <Plus className="h-3.5 w-3.5" />
+                              Singer Key
                             </button>
-                          </>
+                          )}
+
+                          {!nested && canEdit && (
+                            <Link
+                              to={`/church/${church.id}/song/new?fromVersionOf=${song.id}`}
+                              className="inline-flex items-center gap-1 rounded-xl bg-zinc-800 px-3 py-1.5 text-xs font-semibold text-zinc-200 hover:bg-zinc-700"
+                            >
+                              <GitBranch className="h-3.5 w-3.5 text-amber-400" />
+                              + Version
+                            </Link>
+                          )}
+
+                          {songbanks.length > 0 && canEdit && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setSendTarget({
+                                  song,
+                                  label: versionLabelTag,
+                                })
+                              }
+                              className="inline-flex items-center gap-1 rounded-xl bg-zinc-800 px-3 py-1.5 text-xs font-semibold text-zinc-100 hover:bg-zinc-700"
+                            >
+                              <Send className="h-3.5 w-3.5 text-sky-400" />
+                              Send to Songbank
+                            </button>
+                          )}
+
+                          {canEdit && (
+                            <>
+                              <Link
+                                to={`/church/${church.id}/song/${song.id}/edit`}
+                                aria-label={`Edit ${song.title}${nested ? ` (${versionText})` : ''}`}
+                                className="rounded-lg p-2 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"
+                              >
+                                <Edit3 className="h-4 w-4" />
+                              </Link>
+                              <button
+                                type="button"
+                                onClick={() => void handleDeleteSong(song.id)}
+                                aria-label={`Delete ${song.title}${nested ? ` (${versionText})` : ''}`}
+                                className="rounded-lg p-2 text-zinc-500 hover:bg-zinc-800 hover:text-rose-300"
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </button>
+                            </>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Singer Key Pills */}
+                      <div className="flex flex-wrap gap-2">
+                        {sKeys.length === 0 ? (
+                          <span className="text-xs text-zinc-500">
+                            No singer keys recorded yet.
+                          </span>
+                        ) : (
+                          sKeys.map((k) => {
+                            const singer = singerMap.get(k.singerId);
+                            const capoText =
+                              k.capoFret > 0
+                                ? ` · Capo ${k.capoFret} (${calculateCapo(k.preferredKey, k.capoFret).playedKey})`
+                                : '';
+                            return (
+                              <div
+                                key={k.id}
+                                title={k.notes || undefined}
+                                className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-700/80 bg-zinc-950 px-2.5 py-1.5 text-xs"
+                              >
+                                <button
+                                  type="button"
+                                  disabled={!canEdit}
+                                  onClick={() => {
+                                    if (!canEdit) return;
+                                    setEditingKey(k);
+                                    setKeyModalSong(song);
+                                  }}
+                                  className="inline-flex items-center gap-1.5 text-left hover:text-amber-300 disabled:cursor-default"
+                                >
+                                  <span className="font-semibold text-zinc-100">
+                                    {singer?.name ?? 'Singer'}
+                                  </span>
+                                  <span className="rounded bg-amber-500/20 px-1.5 py-0.5 font-mono font-bold text-amber-300">
+                                    {k.preferredKey}
+                                  </span>
+                                  {capoText && (
+                                    <span className="text-[11px] text-zinc-400">{capoText}</span>
+                                  )}
+                                </button>
+
+                                {k.timesSung > 0 && (
+                                  <span className="text-[11px] text-zinc-400">
+                                    {k.timesSung}&times;
+                                  </span>
+                                )}
+
+                                {canEdit && (
+                                  <button
+                                    type="button"
+                                    onClick={() => void handleLogSung(k.id)}
+                                    title="Log sung today"
+                                    className="rounded bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300 hover:bg-emerald-500/25"
+                                  >
+                                    +1 Sung
+                                  </button>
+                                )}
+
+                                {songbanks.length > 0 && canEdit && (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setSendTarget({
+                                        song,
+                                        singerKeyId: k.id,
+                                        label: `${singer?.name ?? 'Singer'} — ${k.preferredKey}`,
+                                      })
+                                    }
+                                    title="Send to Songbank in this singer's key"
+                                    className="rounded p-0.5 text-sky-400 hover:bg-zinc-800"
+                                  >
+                                    <Send className="h-3 w-3" />
+                                  </button>
+                                )}
+                              </div>
+                            );
+                          })
                         )}
                       </div>
                     </div>
+                  );
+                };
 
-                    {/* Singer Key Pills */}
-                    <div className="flex flex-wrap gap-2">
-                      {sKeys.length === 0 ? (
-                        <span className="text-xs text-zinc-500">
-                          No singer keys recorded yet.
-                        </span>
-                      ) : (
-                        sKeys.map((k) => {
-                          const singer = singerMap.get(k.singerId);
-                          const capoText =
-                            k.capoFret > 0
-                              ? ` · Capo ${k.capoFret} (${calculateCapo(k.preferredKey, k.capoFret).playedKey})`
-                              : '';
-                          return (
-                            <div
-                              key={k.id}
-                              title={k.notes || undefined}
-                              className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-700/80 bg-zinc-950 px-2.5 py-1.5 text-xs"
-                            >
-                              <button
-                                type="button"
-                                disabled={!canEdit}
-                                onClick={() => {
-                                  if (!canEdit) return;
-                                  setEditingKey(k);
-                                  setKeyModalSong(song);
-                                }}
-                                className="inline-flex items-center gap-1.5 text-left hover:text-amber-300 disabled:cursor-default"
-                              >
-                                <span className="font-semibold text-zinc-100">
-                                  {singer?.name ?? 'Singer'}
-                                </span>
-                                <span className="rounded bg-amber-500/20 px-1.5 py-0.5 font-mono font-bold text-amber-300">
-                                  {k.preferredKey}
-                                </span>
-                                {capoText && (
-                                  <span className="text-[11px] text-zinc-400">{capoText}</span>
-                                )}
-                              </button>
+                if (!isMulti) {
+                  return (
+                    <li
+                      key={primarySong.id}
+                      className="rounded-2xl border border-zinc-800 bg-zinc-900/70 p-4"
+                    >
+                      {renderVersionBody(primarySong, false)}
+                    </li>
+                  );
+                }
 
-                              {k.timesSung > 0 && (
-                                <span className="text-[11px] text-zinc-400">
-                                  {k.timesSung}&times;
-                                </span>
-                              )}
-
-                              {canEdit && (
-                                <button
-                                  type="button"
-                                  onClick={() => void handleLogSung(k.id)}
-                                  title="Log sung today"
-                                  className="rounded bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300 hover:bg-emerald-500/25"
-                                >
-                                  +1 Sung
-                                </button>
-                              )}
-
-                              {songbanks.length > 0 && canEdit && (
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    setSendTarget({
-                                      song,
-                                      singerKeyId: k.id,
-                                      label: `${singer?.name ?? 'Singer'} — ${k.preferredKey}`,
-                                    })
-                                  }
-                                  title="Send to Songbank in this singer's key"
-                                  className="rounded p-0.5 text-sky-400 hover:bg-zinc-800"
-                                >
-                                  <Send className="h-3 w-3" />
-                                </button>
-                              )}
-                            </div>
-                          );
-                        })
+                return (
+                  <li
+                    key={group.key}
+                    className="space-y-3 rounded-2xl border border-zinc-800 bg-zinc-900/70 p-4"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h2 className="text-base font-bold text-zinc-50">{group.title}</h2>
+                          <span className="inline-flex items-center gap-1 rounded-md bg-violet-500/15 px-2 py-0.5 text-[11px] font-semibold text-violet-300 ring-1 ring-violet-500/30">
+                            <GitBranch className="h-3 w-3" />
+                            {group.versions.length} versions
+                          </span>
+                        </div>
+                        {primarySong.artist && (
+                          <p className="mt-0.5 text-xs text-zinc-400">{primarySong.artist}</p>
+                        )}
+                      </div>
+                      {canEdit && (
+                        <Link
+                          to={`/church/${church.id}/song/new?fromVersionOf=${primarySong.id}`}
+                          className="inline-flex items-center gap-1 rounded-xl bg-zinc-800 px-3 py-1.5 text-xs font-semibold text-zinc-200 hover:bg-zinc-700"
+                        >
+                          <GitBranch className="h-3.5 w-3.5 text-amber-400" />
+                          + Version
+                        </Link>
                       )}
+                    </div>
+
+                    <div className="space-y-2.5 border-t border-zinc-800/80 pt-3">
+                      {group.versions.map((song) => renderVersionBody(song, true))}
                     </div>
                   </li>
                 );
@@ -712,6 +817,11 @@ export function ChurchHubPage() {
                           <div>
                             <div className="flex flex-wrap items-center gap-2">
                               <span className="font-semibold text-zinc-100">{song.title}</span>
+                              {song.versionLabel && (
+                                <span className="rounded bg-violet-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-violet-300">
+                                  {song.versionLabel}
+                                </span>
+                              )}
                               <span className="rounded bg-amber-500/20 px-2 py-0.5 font-mono text-xs font-bold text-amber-300">
                                 Key: {k.preferredKey}
                               </span>
@@ -851,25 +961,25 @@ export function ChurchHubPage() {
           >
             <h2 className="text-base font-bold text-zinc-50">Send Song to Songbank</h2>
             <p className="text-xs text-zinc-400">
-              Importing <strong className="text-zinc-100">{sendTarget.song.title}</strong> in{' '}
-              <span className="font-semibold text-amber-300">{sendTarget.label}</span>
+              Importing <strong className="text-zinc-100">{sendTarget.song.title}</strong>
+              {sendTarget.song.versionLabel && (
+                <span className="ml-1.5 rounded bg-violet-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-violet-300">
+                  {sendTarget.song.versionLabel}
+                </span>
+              )}{' '}
+              in <span className="font-semibold text-amber-300">{sendTarget.label}</span>
             </p>
             <div>
               <label htmlFor="dest-songbank-select" className="text-xs font-semibold text-zinc-300">
                 Destination Songbank
               </label>
-              <select
+              <SelectField
                 id="dest-songbank-select"
                 value={selectedDestBankId}
-                onChange={(e) => setSelectedDestBankId(e.target.value)}
-                className="mt-1.5 w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100"
-              >
-                {songbanks.map((b) => (
-                  <option key={b.id} value={b.id}>
-                    {b.name}
-                  </option>
-                ))}
-              </select>
+                options={songbankDestOptions}
+                className="mt-1.5"
+                onChange={setSelectedDestBankId}
+              />
             </div>
             <div className="flex justify-end gap-2">
               <button
