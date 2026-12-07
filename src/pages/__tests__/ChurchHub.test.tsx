@@ -102,10 +102,13 @@ describe('ChurchHubPage & ChurchShareCodesModal', () => {
     expect(screen.getByText(/Acoustic capo 1/i)).toBeInTheDocument();
   });
 
-  it('ChurchShareCodesModal redacts CH- and LEAD- codes strictly by Church role', () => {
+  it('ChurchShareCodesModal redacts by role and reveals only one code at a time defaulting to Team', async () => {
+    const user = userEvent.setup();
     const { rerender } = render(
       <ChurchShareCodesModal isOpen church={sampleChurch} role="member" onClose={() => {}} />,
     );
+    expect(screen.queryByRole('tab', { name: 'Leader' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: 'Admin' })).not.toBeInTheDocument();
     expect(screen.queryByText('CH-8492')).not.toBeInTheDocument();
     expect(screen.queryByText('LEAD-3910')).not.toBeInTheDocument();
     expect(screen.getByText('TEAM-1044')).toBeInTheDocument();
@@ -113,16 +116,27 @@ describe('ChurchHubPage & ChurchShareCodesModal', () => {
     rerender(
       <ChurchShareCodesModal isOpen church={sampleChurch} role="leader" onClose={() => {}} />,
     );
-    expect(screen.queryByText('CH-8492')).not.toBeInTheDocument();
-    expect(screen.getByText('LEAD-3910')).toBeInTheDocument();
     expect(screen.getByText('TEAM-1044')).toBeInTheDocument();
+    expect(screen.queryByText('LEAD-3910')).not.toBeInTheDocument();
+    expect(screen.queryByText('CH-8492')).not.toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: 'Admin' })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('tab', { name: 'Leader' }));
+    expect(screen.getByText('LEAD-3910')).toBeInTheDocument();
+    expect(screen.queryByText('TEAM-1044')).not.toBeInTheDocument();
 
     rerender(
       <ChurchShareCodesModal isOpen church={sampleChurch} role="admin" onClose={() => {}} />,
     );
-    expect(screen.getByText('CH-8492')).toBeInTheDocument();
-    expect(screen.getByText('LEAD-3910')).toBeInTheDocument();
+    await user.click(screen.getByRole('tab', { name: 'Team' }));
     expect(screen.getByText('TEAM-1044')).toBeInTheDocument();
+    expect(screen.queryByText('LEAD-3910')).not.toBeInTheDocument();
+    expect(screen.queryByText('CH-8492')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('tab', { name: 'Admin' }));
+    expect(screen.getByText('CH-8492')).toBeInTheDocument();
+    expect(screen.queryByText('LEAD-3910')).not.toBeInTheDocument();
+    expect(screen.queryByText('TEAM-1044')).not.toBeInTheDocument();
   });
 
   it('groups multiple song versions under one title card and filters using SelectField', async () => {

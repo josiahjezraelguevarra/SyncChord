@@ -30,10 +30,13 @@ describe('Sprint 4 permissions, share codes, and setlists', () => {
     await testDb.delete();
   });
 
-  it('ShareCodesModal strictly redacts MD and Collaborator codes by role', () => {
+  it('ShareCodesModal redacts by role and reveals only one QR/code at a time defaulting to Musician', async () => {
+    const user = userEvent.setup();
     const { rerender } = render(
       <ShareCodesModal isOpen songbank={sampleBank} role="viewer" onClose={() => {}} />,
     );
+    expect(screen.queryByRole('tab', { name: 'Collaborator' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: 'MD Master' })).not.toBeInTheDocument();
     expect(screen.queryByText('MD-8492')).not.toBeInTheDocument();
     expect(screen.queryByText('EDIT-3910')).not.toBeInTheDocument();
     expect(screen.getByText('JAM-1044')).toBeInTheDocument();
@@ -41,14 +44,26 @@ describe('Sprint 4 permissions, share codes, and setlists', () => {
     rerender(
       <ShareCodesModal isOpen songbank={sampleBank} role="collaborator" onClose={() => {}} />,
     );
-    expect(screen.queryByText('MD-8492')).not.toBeInTheDocument();
-    expect(screen.getByText('EDIT-3910')).toBeInTheDocument();
+    // Defaults to Musician code first
     expect(screen.getByText('JAM-1044')).toBeInTheDocument();
+    expect(screen.queryByText('EDIT-3910')).not.toBeInTheDocument();
+    expect(screen.queryByText('MD-8492')).not.toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: 'MD Master' })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('tab', { name: 'Collaborator' }));
+    expect(screen.getByText('EDIT-3910')).toBeInTheDocument();
+    expect(screen.queryByText('JAM-1044')).not.toBeInTheDocument();
 
     rerender(<ShareCodesModal isOpen songbank={sampleBank} role="md" onClose={() => {}} />);
-    expect(screen.getByText('MD-8492')).toBeInTheDocument();
-    expect(screen.getByText('EDIT-3910')).toBeInTheDocument();
+    await user.click(screen.getByRole('tab', { name: 'Musician' }));
     expect(screen.getByText('JAM-1044')).toBeInTheDocument();
+    expect(screen.queryByText('EDIT-3910')).not.toBeInTheDocument();
+    expect(screen.queryByText('MD-8492')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('tab', { name: 'MD Master' }));
+    expect(screen.getByText('MD-8492')).toBeInTheDocument();
+    expect(screen.queryByText('EDIT-3910')).not.toBeInTheDocument();
+    expect(screen.queryByText('JAM-1044')).not.toBeInTheDocument();
   });
 
   it('RosterModal allows MD to toggle non-MD permissions and blocks non-MDs', async () => {
