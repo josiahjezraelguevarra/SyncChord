@@ -40,10 +40,10 @@ This document tracks implementation progress across all 6 vertical-slice sprints
 ## Sprint 4 — Songbank Library, Setlist Builder, Share Codes & MD Roster
 **Goal:** Full Songbank management with searchable song catalog, ordered gig Setlists with per-gig key overrides, role-redacted Share Codes modal, and MD granular permission controls.
 
-- [ ] **SC-401:** Songbank Library Page (`src/pages/SongbankPage.tsx`)
-- [ ] **SC-402:** Gig Setlist Builder (`src/components/bank/SetlistBuilder.tsx`)
-- [ ] **SC-403:** Role-Redacted Share Codes Modal (`src/components/bank/ShareCodesModal.tsx`)
-- [ ] **SC-404:** MD Roster & Permission Modal (`src/components/bank/RosterModal.tsx`) + Vitest tests (`src/components/bank/__tests__/permissions.test.ts`)
+- [x] **SC-401:** Songbank Library Page (`src/pages/SongbankPage.tsx`)
+- [x] **SC-402:** Gig Setlist Builder (`src/components/bank/SetlistBuilder.tsx`)
+- [x] **SC-403:** Role-Redacted Share Codes Modal (`src/components/bank/ShareCodesModal.tsx`)
+- [x] **SC-404:** MD Roster & Permission Modal (`src/components/bank/RosterModal.tsx`) + Vitest tests (`src/components/bank/__tests__/permissions.test.ts`)
 
 ---
 

@@ -687,3 +687,210 @@ export async function deleteSongLocalFirst(
 
   return { synced: false };
 }
+
+export interface SaveSetlistOptions {
+  songbankId: string;
+  setlistId?: string;
+  name: string;
+  gigDate?: string;
+  items: SetlistItem[];
+  database?: SyncChordDB;
+  client?: RpcClient | null;
+  deviceId?: string;
+  isOnline?: boolean;
+}
+
+/**
+ * Saves or updates an ordered gig Setlist in Dexie and syncs to Supabase if online (else queues UPSERT_SETLIST).
+ */
+export async function saveSetlistLocalFirst(
+  options: SaveSetlistOptions,
+): Promise<{ setlist: LocalSetlist; synced: boolean }> {
+  const cleanName = options.name.trim();
+  if (!cleanName) {
+    throw new Error('Setlist name is required.');
+  }
+
+  const database = options.database ?? db;
+  const client = options.client !== undefined ? options.client : getRpcClient();
+  const deviceId = options.deviceId ?? getOrCreateDeviceId();
+  const online = isBrowserOnline(options.isOnline);
+  const setlistId = options.setlistId ?? generateUuid();
+  const now = new Date().toISOString();
+
+  const normalizedItems: SetlistItem[] = options.items.map((item, idx) => ({
+    position: idx,
+    songId: item.songId,
+    overrideKey: item.overrideKey?.trim() || undefined,
+    notes: item.notes?.trim() || undefined,
+  }));
+
+  let setlist: LocalSetlist = {
+    id: setlistId,
+    songbankId: options.songbankId,
+    name: cleanName,
+    gigDate: options.gigDate?.trim() || undefined,
+    items: normalizedItems,
+    updatedAt: now,
+    syncStatus: 'pending',
+  };
+
+  await database.setlists.put(setlist);
+
+  const rpcItems = normalizedItems.map((it) => ({
+    position: it.position,
+    song_id: it.songId,
+    override_key: it.overrideKey ?? null,
+    notes: it.notes ?? null,
+  }));
+
+  if (online && client) {
+    try {
+      const { data, error } = await client.rpc('upsert_setlist', {
+        p_songbank_id: options.songbankId,
+        p_device_id: deviceId,
+        p_setlist_id: setlistId,
+        p_name: setlist.name,
+        p_gig_date: setlist.gigDate ?? null,
+        p_items: rpcItems,
+      });
+      if (!error && data && typeof data === 'object') {
+        setlist = mapServerSetlist(data as ServerSetlistRow);
+        await database.setlists.put(setlist);
+        return { setlist, synced: true };
+      }
+    } catch {
+      // Queue below
+    }
+  }
+
+  await enqueueMutation(database, {
+    entityType: 'setlist',
+    entityId: setlistId,
+    songbankId: options.songbankId,
+    operation: 'UPSERT_SETLIST',
+    payload: {
+      name: setlist.name,
+      gigDate: setlist.gigDate ?? null,
+      items: rpcItems,
+    },
+  });
+
+  return { setlist, synced: false };
+}
+
+/**
+ * Deletes a Setlist from Dexie and syncs/queues deletion.
+ */
+export async function deleteSetlistLocalFirst(options: {
+  songbankId: string;
+  setlistId: string;
+  database?: SyncChordDB;
+  client?: RpcClient | null;
+  deviceId?: string;
+  isOnline?: boolean;
+}): Promise<{ synced: boolean }> {
+  const database = options.database ?? db;
+  const client = options.client !== undefined ? options.client : getRpcClient();
+  const deviceId = options.deviceId ?? getOrCreateDeviceId();
+  const online = isBrowserOnline(options.isOnline);
+
+  await database.setlists.delete(options.setlistId);
+
+  if (online && client) {
+    try {
+      const { error } = await client.rpc('delete_setlist', {
+        p_songbank_id: options.songbankId,
+        p_device_id: deviceId,
+        p_setlist_id: options.setlistId,
+      });
+      if (!error) {
+        return { synced: true };
+      }
+    } catch {
+      // Queue below
+    }
+  }
+
+  await enqueueMutation(database, {
+    entityType: 'setlist',
+    entityId: options.setlistId,
+    songbankId: options.songbankId,
+    operation: 'DELETE_SETLIST',
+    payload: {},
+  });
+
+  return { synced: false };
+}
+
+/**
+ * Updates granular permissions for a target member (MD only) in Dexie rosterCache + Supabase RPC.
+ */
+export async function updateMemberPermissions(options: {
+  songbankId: string;
+  targetMemberId: string;
+  canAddSongs: boolean;
+  canEditSongs: boolean;
+  canTransposeLive: boolean;
+  database?: SyncChordDB;
+  client?: RpcClient | null;
+  deviceId?: string;
+  isOnline?: boolean;
+}): Promise<LocalRosterMember | null> {
+  const database = options.database ?? db;
+  const client = options.client !== undefined ? options.client : getRpcClient();
+  const deviceId = options.deviceId ?? getOrCreateDeviceId();
+  const online = isBrowserOnline(options.isOnline);
+
+  const key = `${options.songbankId}:${options.targetMemberId}`;
+  await database.rosterCache.update(key, {
+    canAddSongs: options.canAddSongs,
+    canEditSongs: options.canEditSongs,
+    canTransposeLive: options.canTransposeLive,
+  });
+
+  if (online && client) {
+    const { data, error } = await client.rpc('update_device_permissions', {
+      p_songbank_id: options.songbankId,
+      p_md_device_id: deviceId,
+      p_target_member_id: options.targetMemberId,
+      p_can_add: options.canAddSongs,
+      p_can_edit: options.canEditSongs,
+      p_can_transpose: options.canTransposeLive,
+    });
+    if (!error && data && typeof data === 'object') {
+      const updated = mapServerRosterMember(data as ServerDeviceRow);
+      await database.rosterCache.put(updated);
+      return updated;
+    }
+  }
+
+  return (await database.rosterCache.get(key)) ?? null;
+}
+
+/**
+ * Removes a member device from the Songbank roster (MD only).
+ */
+export async function removeRosterMember(options: {
+  songbankId: string;
+  targetMemberId: string;
+  database?: SyncChordDB;
+  client?: RpcClient | null;
+  deviceId?: string;
+  isOnline?: boolean;
+}): Promise<void> {
+  const database = options.database ?? db;
+  const client = options.client !== undefined ? options.client : getRpcClient();
+  const deviceId = options.deviceId ?? getOrCreateDeviceId();
+  const online = isBrowserOnline(options.isOnline);
+
+  await database.rosterCache.delete(`${options.songbankId}:${options.targetMemberId}`);
+
+  if (online && client) {
+    await client.rpc('remove_device', {
+      p_songbank_id: options.songbankId,
+      p_md_device_id: deviceId,
+      p_target_member_id: options.targetMemberId,
+    });
+  }
+}
