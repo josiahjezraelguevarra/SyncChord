@@ -2,8 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   ArrowRight,
+  Building2,
   CheckCircle2,
-  Church,
   Clock,
   CloudOff,
   FolderOpen,
@@ -212,7 +212,7 @@ export function HomePage() {
           isOnline,
         });
         await loadLocalCache();
-        navigate(`/church/${res.church.id}`);
+        navigate(`/org/${res.church.id}`);
         return;
       }
 
@@ -360,7 +360,7 @@ export function HomePage() {
             <div>
               <h2 className="text-base font-bold text-zinc-50">Join with Room Code</h2>
               <p className="mt-1 text-xs text-zinc-400">
-                Enter a Songbank code (MD, EDIT, JAM) or Church code (CH, LEAD, TEAM).
+                Enter a Songbank code (MD, EDIT, JAM) or Organization code (ORG, LEAD, TEAM).
               </p>
 
               <div className="mt-4">
@@ -403,9 +403,9 @@ export function HomePage() {
 
           <div className="flex flex-col justify-between rounded-2xl border border-amber-500/25 bg-gradient-to-br from-amber-500/10 via-zinc-900/80 to-zinc-900 p-5">
             <div>
-              <h2 className="text-base font-bold text-zinc-50">Create Church or Songbank</h2>
+              <h2 className="text-base font-bold text-zinc-50">Create Organization or Songbank</h2>
               <p className="mt-1 text-xs text-zinc-300">
-                Start a centralized Church song &amp; singer key repo, or spin up a standalone
+                Start a centralized Organization song &amp; singer key repo, or spin up a standalone
                 Songbank for tonight&apos;s gig.
               </p>
             </div>
@@ -416,8 +416,8 @@ export function HomePage() {
                 onClick={handleOpenCreateChurchModal}
                 className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-amber-400/40 bg-zinc-950 px-3 py-2.5 text-xs font-semibold text-amber-200 transition hover:bg-zinc-800"
               >
-                <Church className="h-4 w-4" />
-                Create Church
+                <Building2 className="h-4 w-4" />
+                Create Organization
               </button>
               <button
                 type="button"
@@ -431,12 +431,12 @@ export function HomePage() {
           </div>
         </section>
 
-        {/* Cached Churches */}
+        {/* Cached Organizations */}
         {cachedChurches.length > 0 && (
           <section className="space-y-3">
             <h2 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-zinc-300">
-              <Church className="h-4 w-4 text-amber-400" />
-              Your Churches ({cachedChurches.length})
+              <Building2 className="h-4 w-4 text-amber-400" />
+              Your Organizations ({cachedChurches.length})
             </h2>
 
             <ul className="space-y-2.5">
@@ -452,7 +452,7 @@ export function HomePage() {
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <Link
-                          to={`/church/${church.id}`}
+                          to={`/org/${church.id}`}
                           className="truncate text-base font-semibold text-zinc-50 hover:text-amber-300"
                         >
                           {church.name}
@@ -501,7 +501,7 @@ export function HomePage() {
                             <Trash2 className="h-4 w-4" />
                           </button>
                           <Link
-                            to={`/church/${church.id}`}
+                            to={`/org/${church.id}`}
                             className="inline-flex items-center gap-1.5 rounded-xl bg-amber-500 px-3.5 py-2 text-xs font-bold text-zinc-950 hover:bg-amber-400"
                           >
                             Open Hub
@@ -690,7 +690,7 @@ export function HomePage() {
         onCreated={(churchId) => {
           setIsCreateChurchOpen(false);
           void loadLocalCache().then(() => {
-            navigate(`/church/${churchId}`);
+            navigate(`/org/${churchId}`);
           });
         }}
       />

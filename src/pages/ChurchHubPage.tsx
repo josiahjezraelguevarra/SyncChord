@@ -3,9 +3,9 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
   ArrowRight,
+  Building2,
   Calendar,
   CheckCircle2,
-  Church,
   Edit3,
   FolderPlus,
   GitBranch,
@@ -205,7 +205,7 @@ export function ChurchHubPage() {
   if (loading) {
     return (
       <main className="mx-auto max-w-5xl px-4 py-10 text-sm text-zinc-400">
-        Loading Church Song Repository...
+        Loading Organization Song Repository...
       </main>
     );
   }
@@ -213,9 +213,9 @@ export function ChurchHubPage() {
   if (!church) {
     return (
       <main className="mx-auto flex min-h-dvh max-w-xl flex-col items-start justify-center gap-4 px-6">
-        <h1 className="text-xl font-bold text-zinc-50">Church Not Cached Locally</h1>
+        <h1 className="text-xl font-bold text-zinc-50">Organization Not Cached Locally</h1>
         <p className="text-sm text-zinc-400">
-          Return to your Workspace to join with a Church code (CH-, LEAD-, or TEAM-).
+          Return to your Workspace to join with an Organization code (ORG-, LEAD-, or TEAM-).
         </p>
         <Link
           to="/app"
@@ -321,7 +321,7 @@ export function ChurchHubPage() {
           </Link>
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <Church className="h-5 w-5 text-amber-400" />
+              <Building2 className="h-5 w-5 text-amber-400" />
               <h1 className="text-xl font-bold text-zinc-50">{church.name}</h1>
               <span className="rounded-md bg-amber-500/15 px-2 py-0.5 text-[11px] font-bold uppercase text-amber-300">
                 {role}
@@ -342,7 +342,7 @@ export function ChurchHubPage() {
           className="inline-flex items-center gap-1.5 rounded-xl bg-zinc-900 px-3.5 py-2 text-xs font-semibold text-zinc-200 ring-1 ring-zinc-800 hover:bg-zinc-800"
         >
           <QrCode className="h-4 w-4 text-amber-400" />
-          Share Church Codes
+          Share Access Codes
         </button>
       </header>
 
@@ -394,7 +394,7 @@ export function ChurchHubPage() {
 
         {activeTab === 'songs' && canEdit && (
           <Link
-            to={`/church/${church.id}/song/new`}
+            to={`/org/${church.id}/song/new`}
             className="inline-flex items-center gap-1.5 rounded-xl bg-amber-500 px-3.5 py-2 text-xs font-bold text-zinc-950 hover:bg-amber-400"
           >
             <Plus className="h-4 w-4" />
@@ -509,7 +509,7 @@ export function ChurchHubPage() {
 
                           {!nested && canEdit && (
                             <Link
-                              to={`/church/${church.id}/song/new?fromVersionOf=${song.id}`}
+                              to={`/org/${church.id}/song/new?fromVersionOf=${song.id}`}
                               className="inline-flex items-center gap-1 rounded-xl bg-zinc-800 px-3 py-1.5 text-xs font-semibold text-zinc-200 hover:bg-zinc-700"
                             >
                               <GitBranch className="h-3.5 w-3.5 text-amber-400" />
@@ -536,7 +536,7 @@ export function ChurchHubPage() {
                           {canEdit && (
                             <>
                               <Link
-                                to={`/church/${church.id}/song/${song.id}/edit`}
+                                to={`/org/${church.id}/song/${song.id}/edit`}
                                 aria-label={`Edit ${song.title}${nested ? ` (${versionText})` : ''}`}
                                 className="rounded-lg p-2 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"
                               >
@@ -668,7 +668,7 @@ export function ChurchHubPage() {
                       </div>
                       {canEdit && (
                         <Link
-                          to={`/church/${church.id}/song/new?fromVersionOf=${primarySong.id}`}
+                          to={`/org/${church.id}/song/new?fromVersionOf=${primarySong.id}`}
                           className="inline-flex items-center gap-1 rounded-xl bg-zinc-800 px-3 py-1.5 text-xs font-semibold text-zinc-200 hover:bg-zinc-700"
                         >
                           <GitBranch className="h-3.5 w-3.5 text-amber-400" />
@@ -894,7 +894,7 @@ export function ChurchHubPage() {
                 required
                 value={newBankName}
                 onChange={(e) => setNewBankName(e.target.value)}
-                placeholder="New Church Songbank name (e.g. Sunday Dec 13 Service)"
+                placeholder="New Organization Songbank name (e.g. Sunday Set, Acoustic Night)"
                 className="min-w-[220px] flex-1 rounded-xl border border-zinc-700 bg-zinc-950 px-3.5 py-2 text-sm text-zinc-100"
               />
               <button
@@ -903,16 +903,16 @@ export function ChurchHubPage() {
                 className="inline-flex items-center gap-1.5 rounded-xl bg-amber-500 px-4 py-2 text-xs font-bold text-zinc-950 hover:bg-amber-400 disabled:opacity-50"
               >
                 <Plus className="h-4 w-4" />
-                {creatingBank ? 'Creating...' : 'New Church Songbank'}
+                {creatingBank ? 'Creating...' : 'New Songbank'}
               </button>
             </form>
           )}
 
           {songbanks.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-zinc-800 py-12 text-center">
-              <p className="text-sm font-medium text-zinc-300">No Church Songbanks yet</p>
+              <p className="text-sm font-medium text-zinc-300">No Organization Songbanks yet</p>
               <p className="mt-1 text-xs text-zinc-500">
-                Create a Songbank for this Sunday&apos;s service—team members inherit access
+                Create a Songbank for an upcoming gig or service—team members inherit access
                 automatically.
               </p>
             </div>

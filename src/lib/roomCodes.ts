@@ -120,7 +120,7 @@ export function redactSongbankForRole(bank: LocalSongbank, role: MemberRole): Lo
 }
 
 /**
- * Generates three distinct, ambiguity-free Church access codes (CH-XXXX, LEAD-XXXX, TEAM-XXXX).
+ * Generates three distinct, ambiguity-free Organization access codes (ORG-XXXX, LEAD-XXXX, TEAM-XXXX).
  */
 export function generateChurchCodes(): ChurchCodeBundle {
   const adminSuffix = randomSegment(4);
@@ -134,18 +134,18 @@ export function generateChurchCodes(): ChurchCodeBundle {
   }
 
   return {
-    adminCode: `CH-${adminSuffix}`,
+    adminCode: `ORG-${adminSuffix}`,
     leaderCode: `LEAD-${leaderSuffix}`,
     memberCode: `TEAM-${memberSuffix}`,
   };
 }
 
 /**
- * Validates that a code matches SyncChord's Church code format.
+ * Validates that a code matches SyncChord's Organization code format (ORG-/LEAD-/TEAM-, plus legacy CH-).
  */
 export function isValidChurchCodeFormat(input: string): boolean {
   const normalized = normalizeRoomCode(input);
-  return /^(CH|LEAD|TEAM)-[A-Z0-9]{4,8}$/.test(normalized);
+  return /^(ORG|CH|LEAD|TEAM)-[A-Z0-9]{4,8}$/.test(normalized);
 }
 
 /**

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Church, RefreshCw, ShieldCheck, WifiOff, X } from 'lucide-react';
+import { Building2, RefreshCw, ShieldCheck, WifiOff, X } from 'lucide-react';
 import { createChurchLocalFirst } from '../../lib/churchApi';
 import { generateChurchCodes, type ChurchCodeBundle } from '../../lib/roomCodes';
 import { isCloudBackendConfigured } from '../../lib/backend';
@@ -63,7 +63,7 @@ export function CreateChurchModal({
       });
       onCreated(res.church.id);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Unable to create Church.');
+      setError(err instanceof Error ? err.message : 'Unable to create Organization.');
       setSubmitting(false);
     }
   }
@@ -81,13 +81,13 @@ export function CreateChurchModal({
       <div className="w-full max-w-md rounded-2xl border border-zinc-800 bg-zinc-900 p-6 shadow-2xl">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <Church className="h-5 w-5 text-amber-400" />
+            <Building2 className="h-5 w-5 text-amber-400" />
             <div>
               <h2 id="create-church-title" className="text-lg font-bold text-zinc-50">
-                Create Church Song Repo
+                Create Organization Song Repo
               </h2>
               <p className="text-xs text-zinc-400">
-                Centralize songs, every singer&apos;s key, and your church&apos;s Songbanks.
+                Centralize songs, every singer&apos;s key, and your organization&apos;s Songbanks.
               </p>
             </div>
           </div>
@@ -95,7 +95,7 @@ export function CreateChurchModal({
             type="button"
             onClick={onClose}
             disabled={submitting}
-            aria-label="Close create church modal"
+            aria-label="Close create organization modal"
             className="rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-800"
           >
             <X className="h-5 w-5" />
@@ -108,7 +108,7 @@ export function CreateChurchModal({
               htmlFor="church-name-input"
               className="block text-xs font-semibold uppercase tracking-wider text-zinc-300"
             >
-              Church / Ministry Name
+              Organization / Team Name
             </label>
             <input
               ref={inputRef}
@@ -118,7 +118,7 @@ export function CreateChurchModal({
               maxLength={80}
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="e.g. Grace Fellowship Worship"
+              placeholder="e.g. Grace Collective, City Acoustic Crew"
               className="mt-1.5 w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3.5 py-2.5 text-sm text-zinc-50 placeholder:text-zinc-500 focus:border-amber-400 focus:outline-none"
             />
           </div>
@@ -128,7 +128,7 @@ export function CreateChurchModal({
               htmlFor="church-location-input"
               className="block text-xs font-semibold uppercase tracking-wider text-zinc-400"
             >
-              Campus / City (Optional)
+              Location / Branch (Optional)
             </label>
             <input
               id="church-location-input"
@@ -136,7 +136,7 @@ export function CreateChurchModal({
               maxLength={60}
               value={location}
               onChange={(e) => setLocation(e.target.value)}
-              placeholder="e.g. Main Campus"
+              placeholder="e.g. Main Hall, Downtown Studio"
               className="mt-1.5 w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3.5 py-2 text-sm text-zinc-50 placeholder:text-zinc-500 focus:border-amber-400 focus:outline-none"
             />
           </div>
@@ -144,7 +144,7 @@ export function CreateChurchModal({
           <div className="rounded-xl border border-zinc-800 bg-zinc-950/70 p-3.5">
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
-                Church Access Codes
+                Organization Access Codes
               </span>
               <button
                 type="button"
@@ -213,7 +213,7 @@ export function CreateChurchModal({
               disabled={submitting || !name.trim()}
               className="rounded-xl bg-amber-500 px-4 py-2 text-sm font-semibold text-zinc-950 hover:bg-amber-400 disabled:opacity-50"
             >
-              {submitting ? 'Creating...' : 'Create Church'}
+              {submitting ? 'Creating...' : 'Create Organization'}
             </button>
           </div>
         </form>

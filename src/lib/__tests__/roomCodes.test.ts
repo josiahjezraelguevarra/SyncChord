@@ -75,12 +75,14 @@ describe('roomCodes', () => {
     expect(mdBank.viewCode).toBe('JAM-1044');
   });
 
-  it('generates, classifies, redacts, and maps Church codes cleanly', () => {
+  it('generates, classifies, redacts, and maps Organization codes cleanly (including legacy CH-)', () => {
     const churchCodes = generateChurchCodes();
-    expect(churchCodes.adminCode).toMatch(/^CH-[2-9A-HJ-NP-Z]{4}$/);
+    expect(churchCodes.adminCode).toMatch(/^ORG-[2-9A-HJ-NP-Z]{4}$/);
     expect(churchCodes.leaderCode).toMatch(/^LEAD-[2-9A-HJ-NP-Z]{4}$/);
     expect(churchCodes.memberCode).toMatch(/^TEAM-[2-9A-HJ-NP-Z]{4}$/);
     expect(isValidChurchCodeFormat(churchCodes.adminCode)).toBe(true);
+    expect(isValidChurchCodeFormat('CH-4821')).toBe(true);
+    expect(classifyRoomCode('CH-4821')).toBe('church');
 
     expect(classifyRoomCode(churchCodes.leaderCode)).toBe('church');
     expect(classifyRoomCode('JAM-1044')).toBe('songbank');

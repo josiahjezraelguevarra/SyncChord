@@ -682,7 +682,7 @@ export async function executeRpc(
       const stageName = str(params.p_stage_name).trim();
       const now = nowIso();
 
-      if (!name) throw new RpcHttpError('Church name is required');
+      if (!name) throw new RpcHttpError('Organization name is required');
       if (!stageName) throw new RpcHttpError('Stage name is required');
       if (!deviceId) throw new RpcHttpError('Device ID is required');
 
@@ -692,7 +692,7 @@ export async function executeRpc(
           .prepare('SELECT * FROM church_devices WHERE church_id = ? AND device_id = ? AND role = ?')
           .bind(churchId, deviceId, 'admin')
           .first<ChurchDeviceRow>();
-        if (!existingDev) throw new RpcHttpError('Church ID already exists', 409);
+        if (!existingDev) throw new RpcHttpError('Organization ID already exists', 409);
         return {
           church: sanitizeChurchForRole(existing, 'admin'),
           device: sanitizeChurchDevice(existingDev),
@@ -731,7 +731,7 @@ export async function executeRpc(
       const stageName = str(params.p_stage_name).trim();
       const now = nowIso();
 
-      if (!code) throw new RpcHttpError('Church code is required');
+      if (!code) throw new RpcHttpError('Organization code is required');
       if (!stageName) throw new RpcHttpError('Stage name is required');
       if (!deviceId) throw new RpcHttpError('Device ID is required');
 
@@ -742,7 +742,7 @@ export async function executeRpc(
         )
         .bind(code, code, code)
         .first<ChurchRow>();
-      if (!church) throw new RpcHttpError('Invalid church code', 404);
+      if (!church) throw new RpcHttpError('Invalid organization code', 404);
 
       let incomingRole: ChurchRole = 'member';
       if (church.admin_code.toUpperCase() === code) incomingRole = 'admin';
@@ -793,7 +793,7 @@ export async function executeRpc(
         .prepare('SELECT * FROM church_devices WHERE church_id = ? AND device_id = ?')
         .bind(churchId, deviceId)
         .first<ChurchDeviceRow>();
-      if (!dev) throw new RpcHttpError('Device not registered in Church', 403);
+      if (!dev) throw new RpcHttpError('Device not registered in Organization', 403);
 
       await db
         .prepare('UPDATE church_devices SET last_seen = ? WHERE church_id = ? AND device_id = ?')
@@ -802,7 +802,7 @@ export async function executeRpc(
       dev.last_seen = now;
 
       const church = await db.prepare('SELECT * FROM churches WHERE id = ?').bind(churchId).first<ChurchRow>();
-      if (!church) throw new RpcHttpError('Church not found', 404);
+      if (!church) throw new RpcHttpError('Organization not found', 404);
 
       const mappedRole = mapChurchRoleToSongbankRole(dev.role);
       const [singers, songs, keys, banks] = await Promise.all([
@@ -839,7 +839,7 @@ export async function executeRpc(
         .bind(churchId, deviceId)
         .first<ChurchDeviceRow>();
       if (!churchDev || (churchDev.role !== 'admin' && churchDev.role !== 'leader')) {
-        throw new RpcHttpError('Permission denied: only Church Admins or Leaders can create Church Songbanks', 403);
+        throw new RpcHttpError('Permission denied: only Organization Admins or Leaders can create Organization Songbanks', 403);
       }
       if (!name) throw new RpcHttpError('Songbank name is required');
 
@@ -893,13 +893,13 @@ export async function executeRpc(
         .prepare('SELECT * FROM church_devices WHERE church_id = ? AND device_id = ?')
         .bind(churchId, deviceId)
         .first<ChurchDeviceRow>();
-      if (!churchDev) throw new RpcHttpError('Device is not registered in this Church', 403);
+      if (!churchDev) throw new RpcHttpError('Device is not registered in this Organization', 403);
 
       const bank = await db
         .prepare('SELECT * FROM songbanks WHERE id = ? AND church_id = ?')
         .bind(songbankId, churchId)
         .first<SongbankRow>();
-      if (!bank) throw new RpcHttpError('Songbank does not belong to this Church', 404);
+      if (!bank) throw new RpcHttpError('Songbank does not belong to this Organization', 404);
 
       const mappedRole = mapChurchRoleToSongbankRole(churchDev.role);
       const canEditMapped = mappedRole === 'md' || mappedRole === 'collaborator' ? 1 : 0;
@@ -1050,12 +1050,12 @@ export async function executeRpc(
         .bind(churchId, deviceId)
         .first<ChurchDeviceRow>();
       if (!dev || (dev.role !== 'admin' && dev.role !== 'leader')) {
-        throw new RpcHttpError('Permission denied: cannot edit church songs', 403);
+        throw new RpcHttpError('Permission denied: cannot edit organization songs', 403);
       }
 
       const existing = await db.prepare('SELECT * FROM church_songs WHERE id = ?').bind(songId).first<ChurchSongRow>();
       if (existing) {
-        if (existing.church_id !== churchId) throw new RpcHttpError('Song does not belong to this Church', 403);
+        if (existing.church_id !== churchId) throw new RpcHttpError('Song does not belong to this Organization', 403);
         await db
           .prepare(
             `UPDATE church_songs SET title = ?, artist = ?, version_label = ?, default_key = ?, tempo_bpm = ?, chordpro_content = ?, updated_at = ?
@@ -1085,7 +1085,7 @@ export async function executeRpc(
         .bind(churchId, deviceId)
         .first<ChurchDeviceRow>();
       if (!dev || (dev.role !== 'admin' && dev.role !== 'leader')) {
-        throw new RpcHttpError('Permission denied: cannot delete church songs', 403);
+        throw new RpcHttpError('Permission denied: cannot delete organization songs', 403);
       }
 
       await db.batch([
@@ -1120,13 +1120,13 @@ export async function executeRpc(
         .prepare('SELECT id FROM church_songs WHERE id = ? AND church_id = ?')
         .bind(churchSongId, churchId)
         .first<{ id: string }>();
-      if (!songExists) throw new RpcHttpError('Song does not belong to this Church', 400);
+      if (!songExists) throw new RpcHttpError('Song does not belong to this Organization', 400);
 
       const singerExists = await db
         .prepare('SELECT id FROM church_singers WHERE id = ? AND church_id = ?')
         .bind(singerId, churchId)
         .first<{ id: string }>();
-      if (!singerExists) throw new RpcHttpError('Singer does not belong to this Church', 400);
+      if (!singerExists) throw new RpcHttpError('Singer does not belong to this Organization', 400);
 
       const existing = await db
         .prepare('SELECT * FROM church_song_singer_keys WHERE church_song_id = ? AND singer_id = ?')

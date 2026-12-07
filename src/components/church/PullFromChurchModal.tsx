@@ -98,7 +98,7 @@ export function PullFromChurchModal({
         <div className="flex items-start justify-between gap-3">
           <div>
             <h2 id="pull-church-title" className="text-lg font-bold text-zinc-50">
-              Import from Church Song Repo
+              Import from Organization Repo
             </h2>
             <p className="text-xs text-zinc-400">
               Choose a master song and optionally pick a singer&apos;s key to pre-transpose it on
@@ -121,7 +121,7 @@ export function PullFromChurchModal({
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search Church master songs..."
+            placeholder="Search Organization master songs..."
             className="w-full rounded-xl border border-zinc-700 bg-zinc-950 py-2 pl-9 pr-3 text-sm text-zinc-100"
           />
         </div>
@@ -129,7 +129,7 @@ export function PullFromChurchModal({
         <div className="mt-4 flex-1 space-y-2.5 overflow-y-auto pr-1">
           {filteredSongs.length === 0 ? (
             <p className="rounded-xl border border-dashed border-zinc-800 py-10 text-center text-xs text-zinc-500">
-              No master songs in this Church yet.
+              No master songs in this Organization yet.
             </p>
           ) : (
             filteredSongs.map((song) => {

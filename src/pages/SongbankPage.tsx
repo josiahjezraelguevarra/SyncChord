@@ -2,8 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
+  Building2,
   Calendar,
-  Church,
   Download,
   Edit3,
   GitBranch,
@@ -210,11 +210,11 @@ export function SongbankPage() {
               </span>
               {songbank.churchId && (
                 <Link
-                  to={`/church/${songbank.churchId}`}
+                  to={`/org/${songbank.churchId}`}
                   className="inline-flex items-center gap-1 rounded-md bg-zinc-800 px-2 py-0.5 text-[11px] font-medium text-amber-200 hover:bg-zinc-700"
                 >
-                  <Church className="h-3 w-3" />
-                  {parentChurch?.name ?? 'Church Hub'}
+                  <Building2 className="h-3 w-3" />
+                  {parentChurch?.name ?? 'Organization Hub'}
                 </Link>
               )}
             </div>
@@ -290,7 +290,7 @@ export function SongbankPage() {
                 className="inline-flex items-center gap-1.5 rounded-xl border border-amber-500/35 bg-amber-500/10 px-3.5 py-2 text-xs font-semibold text-amber-200 hover:bg-amber-500/20"
               >
                 <Download className="h-4 w-4" />
-                Import from Church Repo
+                Import from Organization
               </button>
             )}
             <Link
@@ -405,11 +405,11 @@ export function SongbankPage() {
                               <button
                                 type="button"
                                 onClick={() => void handlePushSongToChurch(song)}
-                                title="Save song back to Church Master Repo"
+                                title="Save song back to Organization Master Repo"
                                 className="inline-flex items-center gap-1 rounded-lg bg-zinc-800 px-2 py-1.5 text-[11px] font-semibold text-sky-300 hover:bg-zinc-700"
                               >
                                 <UploadCloud className="h-3.5 w-3.5" />
-                                {pushedSongId === song.id ? 'Saved!' : 'Save to Church'}
+                                {pushedSongId === song.id ? 'Saved!' : 'Save to Org'}
                               </button>
                             )}
                             <Link
@@ -504,11 +504,11 @@ export function SongbankPage() {
                                     <button
                                       type="button"
                                       onClick={() => void handlePushSongToChurch(song)}
-                                      title="Save version back to Church Master Repo"
+                                      title="Save song back to Organization Master Repo"
                                       className="inline-flex items-center gap-1 rounded-lg bg-zinc-800 px-2 py-1 text-[11px] font-semibold text-sky-300 hover:bg-zinc-700"
                                     >
                                       <UploadCloud className="h-3.5 w-3.5" />
-                                      {pushedSongId === song.id ? 'Saved!' : 'Save to Church'}
+                                      {pushedSongId === song.id ? 'Saved!' : 'Save to Org'}
                                     </button>
                                   )}
                                   <Link

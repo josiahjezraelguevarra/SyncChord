@@ -26,23 +26,23 @@ export function ChurchShareCodesModal({
 
   if (redacted.adminCode) {
     tiers.push({
-      label: 'Church Admin Code',
-      desc: 'Full control over Church songs, singers, keys, codes, and all Songbanks (MD access).',
+      label: 'Organization Admin Code',
+      desc: 'Full control over Organization songs, singers, keys, codes, and all Songbanks (MD access).',
       code: redacted.adminCode,
       tone: 'border-amber-500/35 bg-amber-500/10 text-amber-200',
     });
   }
   if (redacted.leaderCode) {
     tiers.push({
-      label: 'Worship Leader Code',
-      desc: 'Add/edit master songs, singer keys, and create or edit Church Songbanks.',
+      label: 'Team Leader Code',
+      desc: 'Add/edit master songs, singer keys, and create or edit Organization Songbanks.',
       code: redacted.leaderCode,
       tone: 'border-sky-500/35 bg-sky-500/10 text-sky-200',
     });
   }
   tiers.push({
     label: 'Team Member Code',
-    desc: 'Browse all Church songs & singer keys and open any Church Songbank with zero extra codes.',
+    desc: 'Browse all Organization songs & singer keys and open any Organization Songbank with zero extra codes.',
     code: redacted.memberCode,
     tone: 'border-zinc-700 bg-zinc-950 text-zinc-100',
   });
@@ -73,7 +73,7 @@ export function ChurchShareCodesModal({
             <QrCode className="h-5 w-5 text-amber-400" />
             <div>
               <h2 id="church-share-title" className="text-lg font-bold text-zinc-50">
-                Share Church Access Codes
+                Share Organization Access Codes
               </h2>
               <p className="text-xs text-zinc-400">{church.name}</p>
             </div>
@@ -81,7 +81,7 @@ export function ChurchShareCodesModal({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close church share codes"
+            aria-label="Close organization share codes"
             className="rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-800"
           >
             <X className="h-5 w-5" />

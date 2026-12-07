@@ -97,7 +97,7 @@ export function ChurchSongEditorPage() {
         chordproContent,
         addedByName: getStageName() || 'Leader',
       });
-      navigate(`/church/${churchId}`);
+      navigate(`/org/${churchId}`);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Unable to save master song.');
       setSaving(false);
@@ -129,7 +129,7 @@ export function ChurchSongEditorPage() {
         chordproContent,
         addedByName: getStageName() || 'Leader',
       });
-      navigate(`/church/${churchId}`);
+      navigate(`/org/${churchId}`);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Unable to save new master song version.');
       setSaving(false);
@@ -139,7 +139,7 @@ export function ChurchSongEditorPage() {
   if (loading) {
     return (
       <main className="mx-auto max-w-5xl px-4 py-10 text-sm text-zinc-400">
-        Loading Church song editor...
+        Loading Organization song editor...
       </main>
     );
   }
@@ -150,18 +150,18 @@ export function ChurchSongEditorPage() {
         <header className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-800 pb-4">
           <div className="flex items-center gap-3">
             <Link
-              to={`/church/${churchId}`}
+              to={`/org/${churchId}`}
               className="rounded-xl bg-zinc-900 p-2 text-zinc-300 ring-1 ring-zinc-800 hover:bg-zinc-800"
-              aria-label="Back to Church Hub"
+              aria-label="Back to Organization Hub"
             >
               <ArrowLeft className="h-5 w-5" />
             </Link>
             <div>
               <h1 className="text-lg font-bold text-zinc-50">
-                {songId ? 'Edit Church Master Song' : 'Add Church Master Song'}
+                {songId ? 'Edit Organization Master Song' : 'Add Organization Master Song'}
               </h1>
               <p className="text-xs text-zinc-400">
-                Centralized chart in your Church repository—track singer keys on the hub.
+                Centralized chart in your Organization repository—track singer keys on the hub.
               </p>
             </div>
           </div>

@@ -295,7 +295,7 @@ export async function createChurchLocalFirst(options: {
 }): Promise<{ church: LocalChurch; membership: LocalChurchMembership; synced: boolean }> {
   const cleanName = options.name.trim();
   const cleanStageName = options.stageName.trim();
-  if (!cleanName) throw new Error('Church name is required.');
+  if (!cleanName) throw new Error('Organization name is required.');
   if (!cleanStageName) throw new Error('Please enter your Stage Name first.');
 
   const database = options.database ?? db;
@@ -392,7 +392,7 @@ export async function joinChurchByCode(options: {
   const cleanStageName = options.stageName.trim();
   if (!cleanStageName) throw new Error('Please enter your Stage Name first.');
   if (!isValidChurchCodeFormat(cleanCode)) {
-    throw new Error('Enter a valid Church code (e.g. CH-4821, LEAD-3109, or TEAM-7742).');
+    throw new Error('Enter a valid Organization code (e.g. ORG-4821, LEAD-3109, or TEAM-7742).');
   }
 
   const database = options.database ?? db;
@@ -407,7 +407,7 @@ export async function joinChurchByCode(options: {
       p_stage_name: cleanStageName,
     });
     if (joinError) {
-      throw new Error(joinError.message || 'Unable to join Church.');
+      throw new Error(joinError.message || 'Unable to join Organization.');
     }
 
     const joined = joinData as { church: ServerChurchRow; device: ServerChurchDeviceRow };
@@ -443,8 +443,8 @@ export async function joinChurchByCode(options: {
   if (!matched) {
     throw new Error(
       online
-        ? 'Cloud sync is not configured yet and this Church code is not in your local cache.'
-        : 'Offline: this Church is not cached yet. Connect to the internet once to download it.',
+        ? 'Cloud sync is not configured yet and this Organization code is not in your local cache.'
+        : 'Offline: this Organization is not cached yet. Connect to the internet once to download it.',
     );
   }
 
@@ -506,7 +506,7 @@ export async function createChurchSongbankLocalFirst(options: {
   isOnline?: boolean;
 }): Promise<{ songbank: LocalSongbank; membership: LocalMembership; synced: boolean }> {
   const cleanName = options.name.trim();
-  const cleanStageName = options.stageName.trim() || 'Worship Leader';
+  const cleanStageName = options.stageName.trim() || 'Leader';
   if (!cleanName) throw new Error('Songbank name is required.');
 
   const database = options.database ?? db;
@@ -707,7 +707,7 @@ export async function openChurchSongbankLocalFirst(options: {
 
   if (!bank) throw new Error('Songbank not found locally.');
   if (!churchMem && !existingBankMem) {
-    throw new Error('You must join this Church first to open its Songbanks.');
+    throw new Error('You must join this Organization first to open its Songbanks.');
   }
 
   const mappedRole = churchMem
@@ -1214,7 +1214,7 @@ export async function pullChurchSongToSongbank(options: {
   const database = options.database ?? db;
   const master = await database.churchSongs.get(options.churchSongId);
   if (!master || master.churchId !== options.churchId) {
-    throw new Error('Master song not found in this Church.');
+    throw new Error('Master song not found in this Organization.');
   }
 
   let targetKey = master.defaultKey;

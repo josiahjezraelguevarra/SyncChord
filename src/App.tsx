@@ -47,6 +47,9 @@ export default function App() {
       <Routes>
         <Route path="/" element={<LandingPage />} />
         <Route path="/app" element={<HomePage />} />
+        <Route path="/org/:churchId" element={<ChurchHubPage />} />
+        <Route path="/org/:churchId/song/new" element={<ChurchSongEditorPage />} />
+        <Route path="/org/:churchId/song/:songId/edit" element={<ChurchSongEditorPage />} />
         <Route path="/church/:churchId" element={<ChurchHubPage />} />
         <Route path="/church/:churchId/song/new" element={<ChurchSongEditorPage />} />
         <Route path="/church/:churchId/song/:songId/edit" element={<ChurchSongEditorPage />} />
