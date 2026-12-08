@@ -10,6 +10,7 @@ import type {
   PeerInfo,
   PeerPermissionsPacket,
   SyncPacket,
+  SyncTransferProgress,
   TransportMode,
 } from './types';
 
@@ -66,6 +67,7 @@ export interface BridgeEngineOptions {
   onStateChange?: (state: LiveRoomState) => void;
   onPeersChange?: (peers: PeerInfo[], mode: TransportMode, isBridgeNode: boolean) => void;
   onHydrated?: () => void;
+  onTransferProgress?: (progress: SyncTransferProgress) => void;
 }
 
 /**
@@ -80,6 +82,15 @@ export class DualBridgeEngine {
   private cloudPeers: PeerInfo[] = [];
   private meshPeers: PeerInfo[] = [];
   private knownMeshPeerIds = new Set<string>();
+  private pendingSongIds = new Set<string>();
+  private pendingSetlistIds = new Set<string>();
+  private transferProgress: SyncTransferProgress = {
+    status: 'idle',
+    songsReceived: 0,
+    songsTotal: 0,
+    setlistsReceived: 0,
+    setlistsTotal: 0,
+  };
 
   constructor(private readonly opts: BridgeEngineOptions) {
     this.liveState = opts.initialState ?? null;
@@ -140,6 +151,15 @@ export class DualBridgeEngine {
 
   getLiveState(): LiveRoomState | null {
     return this.liveState;
+  }
+
+  getTransferProgress(): SyncTransferProgress {
+    return this.transferProgress;
+  }
+
+  private emitTransferProgress(next: SyncTransferProgress): void {
+    this.transferProgress = next;
+    this.opts.onTransferProgress?.(next);
   }
 
   getStatus(): { peers: PeerInfo[]; mode: TransportMode; isBridgeNode: boolean } {
@@ -316,7 +336,31 @@ export class DualBridgeEngine {
           .map((e) => e.setlistId);
 
         if (neededSongIds.length > 0 || neededSetlistIds.length > 0) {
+          this.pendingSongIds = new Set(neededSongIds);
+          this.pendingSetlistIds = new Set(neededSetlistIds);
+          const matchedPeer = this.meshPeers.find((p) => p.id === fromPeerId);
+          this.emitTransferProgress({
+            status: 'syncing',
+            songsReceived: 0,
+            songsTotal: neededSongIds.length,
+            setlistsReceived: 0,
+            setlistsTotal: neededSetlistIds.length,
+            peerName: matchedPeer?.stageName,
+          });
           await this.sendDataRequest(neededSongIds, neededSetlistIds, source, fromPeerId);
+        } else {
+          this.pendingSongIds.clear();
+          this.pendingSetlistIds.clear();
+          const matchedPeer = this.meshPeers.find((p) => p.id === fromPeerId);
+          this.emitTransferProgress({
+            status: 'complete',
+            songsReceived: 0,
+            songsTotal: 0,
+            setlistsReceived: 0,
+            setlistsTotal: 0,
+            peerName: matchedPeer?.stageName,
+            completedAt: Date.now(),
+          });
         }
         break;
       }
@@ -480,21 +524,43 @@ export class DualBridgeEngine {
     if (entityType === 'song') {
       const incoming = record as LocalSong;
       const existing = await this.opts.database.songs.get(incoming.id);
-      if (existing && existing.updatedAt >= incoming.updatedAt) {
-        return;
+      if (!existing || incoming.updatedAt > existing.updatedAt) {
+        await this.opts.database.songs.put({ ...incoming, syncStatus: 'synced' });
+        this.opts.onHydrated?.();
       }
-      await this.opts.database.songs.put({ ...incoming, syncStatus: 'synced' });
-      this.opts.onHydrated?.();
+      if (this.pendingSongIds.has(incoming.id)) {
+        this.pendingSongIds.delete(incoming.id);
+        this.advanceTransferProgress();
+      }
       return;
     }
 
     const incomingSet = record as LocalSetlist;
     const existingSet = await this.opts.database.setlists.get(incomingSet.id);
-    if (existingSet && existingSet.updatedAt >= incomingSet.updatedAt) {
-      return;
+    if (!existingSet || incomingSet.updatedAt > existingSet.updatedAt) {
+      await this.opts.database.setlists.put({ ...incomingSet, syncStatus: 'synced' });
+      this.opts.onHydrated?.();
     }
-    await this.opts.database.setlists.put({ ...incomingSet, syncStatus: 'synced' });
-    this.opts.onHydrated?.();
+    if (this.pendingSetlistIds.has(incomingSet.id)) {
+      this.pendingSetlistIds.delete(incomingSet.id);
+      this.advanceTransferProgress();
+    }
+  }
+
+  private advanceTransferProgress(): void {
+    const songsRemaining = this.pendingSongIds.size;
+    const setlistsRemaining = this.pendingSetlistIds.size;
+    const songsReceived = Math.max(0, this.transferProgress.songsTotal - songsRemaining);
+    const setlistsReceived = Math.max(0, this.transferProgress.setlistsTotal - setlistsRemaining);
+    const isComplete = songsRemaining === 0 && setlistsRemaining === 0;
+
+    this.emitTransferProgress({
+      ...this.transferProgress,
+      status: isComplete ? 'complete' : 'syncing',
+      songsReceived,
+      setlistsReceived,
+      completedAt: isComplete ? Date.now() : undefined,
+    });
   }
 
   private async applyPeerPermissions(packet: PeerPermissionsPacket): Promise<void> {

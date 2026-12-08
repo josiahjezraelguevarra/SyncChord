@@ -14,14 +14,8 @@
 		{
 			"binding": "DB",
 			"database_name": "syncchord-db",
-			"database_id": "00000000-0000-0000-0000-000000000000",
-			"migrations_dir": "./migrations"
-		},
-		{
-			"binding": "syncchord_db",
-			"database_name": "syncchord-db",
 			"database_id": "325a7abc-fbe2-4e47-b29f-a61a13b6ee49",
-			"remote": true
+			"migrations_dir": "./migrations"
 		}
 	],
 	"durable_objects": {

@@ -2,6 +2,16 @@ import type { LocalSetlist, LocalSong, MemberRole } from '../db/dexie';
 
 export type TransportMode = 'bridge' | 'cloud' | 'mesh' | 'offline';
 
+export interface SyncTransferProgress {
+  status: 'idle' | 'syncing' | 'complete';
+  songsReceived: number;
+  songsTotal: number;
+  setlistsReceived: number;
+  setlistsTotal: number;
+  peerName?: string;
+  completedAt?: number;
+}
+
 export interface LiveRoomState {
   packetId: string;
   songbankId: string;

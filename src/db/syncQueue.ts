@@ -60,7 +60,7 @@ async function dispatchMutation(
   client: RpcClient,
   deviceId: string,
   item: MutationQueueItem,
-): Promise<{ error: { message: string } | null }> {
+): Promise<{ data?: unknown; error: { message: string } | null }> {
   const p = item.payload;
 
   switch (item.operation) {
@@ -87,6 +87,7 @@ async function dispatchMutation(
         p_original_key: p.originalKey ?? 'C',
         p_tempo_bpm: p.tempoBpm ?? 120,
         p_chordpro_content: p.chordproContent ?? '',
+        p_expected_updated_at: p.baseUpdatedAt ?? null,
       });
 
     case 'DELETE_SONG':
@@ -165,6 +166,7 @@ async function dispatchMutation(
         p_default_key: p.defaultKey ?? 'C',
         p_tempo_bpm: p.tempoBpm ?? 120,
         p_chordpro_content: p.chordproContent ?? '',
+        p_expected_updated_at: p.baseUpdatedAt ?? null,
       });
 
     case 'DELETE_CHURCH_SONG':
@@ -264,7 +266,7 @@ export async function flushMutationQueue(
 
     processed += 1;
     try {
-      const { error } = await dispatchMutation(client, deviceId, item);
+      const { data, error } = await dispatchMutation(client, deviceId, item);
       if (error) {
         failed += 1;
         if (item.operation === 'CREATE_SONGBANK' || item.operation === 'CREATE_CHURCH') {
@@ -277,6 +279,71 @@ export async function flushMutationQueue(
           });
         }
         continue;
+      }
+
+      if (data && typeof data === 'object' && (data as { conflict_forked?: boolean }).conflict_forked) {
+        const resObj = data as Record<string, unknown> & { existing_song?: Record<string, unknown> };
+        if (item.operation === 'UPSERT_SONG' && typeof resObj.id === 'string') {
+          await database.songs.put({
+            id: resObj.id,
+            songbankId: String(resObj.songbank_id ?? item.songbankId),
+            addedByName: String(resObj.added_by_name ?? 'Musician'),
+            title: String(resObj.title ?? ''),
+            artist: String(resObj.artist ?? ''),
+            versionLabel: String(resObj.version_label ?? ''),
+            originalKey: String(resObj.original_key ?? 'C'),
+            tempoBpm: Number(resObj.tempo_bpm ?? 120),
+            chordproContent: String(resObj.chordpro_content ?? ''),
+            updatedAt: String(resObj.updated_at ?? new Date().toISOString()),
+            syncStatus: 'synced',
+          });
+          if (resObj.existing_song && typeof resObj.existing_song.id === 'string') {
+            const ex = resObj.existing_song;
+            await database.songs.put({
+              id: resObj.existing_song.id,
+              songbankId: String(ex.songbank_id ?? item.songbankId),
+              addedByName: String(ex.added_by_name ?? 'Musician'),
+              title: String(ex.title ?? ''),
+              artist: String(ex.artist ?? ''),
+              versionLabel: String(ex.version_label ?? ''),
+              originalKey: String(ex.original_key ?? 'C'),
+              tempoBpm: Number(ex.tempo_bpm ?? 120),
+              chordproContent: String(ex.chordpro_content ?? ''),
+              updatedAt: String(ex.updated_at ?? new Date().toISOString()),
+              syncStatus: 'synced',
+            });
+          }
+        } else if (item.operation === 'UPSERT_CHURCH_SONG' && typeof resObj.id === 'string') {
+          await database.churchSongs.put({
+            id: resObj.id,
+            churchId: String(resObj.church_id ?? item.songbankId),
+            addedByName: String(resObj.added_by_name ?? 'Leader'),
+            title: String(resObj.title ?? ''),
+            artist: String(resObj.artist ?? ''),
+            versionLabel: String(resObj.version_label ?? ''),
+            defaultKey: String(resObj.default_key ?? 'C'),
+            tempoBpm: Number(resObj.tempo_bpm ?? 120),
+            chordproContent: String(resObj.chordpro_content ?? ''),
+            updatedAt: String(resObj.updated_at ?? new Date().toISOString()),
+            syncStatus: 'synced',
+          });
+          if (resObj.existing_song && typeof resObj.existing_song.id === 'string') {
+            const ex = resObj.existing_song;
+            await database.churchSongs.put({
+              id: resObj.existing_song.id,
+              churchId: String(ex.church_id ?? item.songbankId),
+              addedByName: String(ex.added_by_name ?? 'Leader'),
+              title: String(ex.title ?? ''),
+              artist: String(ex.artist ?? ''),
+              versionLabel: String(ex.version_label ?? ''),
+              defaultKey: String(ex.default_key ?? 'C'),
+              tempoBpm: Number(ex.tempo_bpm ?? 120),
+              chordproContent: String(ex.chordpro_content ?? ''),
+              updatedAt: String(ex.updated_at ?? new Date().toISOString()),
+              syncStatus: 'synced',
+            });
+          }
+        }
       }
 
       if (item.id !== undefined) {

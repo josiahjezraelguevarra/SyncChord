@@ -13,7 +13,9 @@ import {
   Play,
   Plus,
   QrCode,
+  Radio,
   Search,
+  Share2,
   Trash2,
   UploadCloud,
   Users,
@@ -41,6 +43,7 @@ import {
 } from '../lib/api';
 import { refreshChurchSnapshot, saveSongbankSongToChurchRepo } from '../lib/churchApi';
 import { getStageName } from '../lib/deviceIdentity';
+import { createSongbankBundleFile, shareOrDownloadBundleFile } from '../lib/offlineBundle';
 import {
   formatVersionBadge,
   groupSongsByTitle,
@@ -74,6 +77,7 @@ export function SongbankPage() {
   const [showPullFromChurch, setShowPullFromChurch] = useState(false);
   const [orgSongSignatures, setOrgSongSignatures] = useState<Set<string>>(() => new Set());
   const [pushingSongId, setPushingSongId] = useState<string | null>(null);
+  const [sharingBundle, setSharingBundle] = useState(false);
   const [editingSetlist, setEditingSetlist] = useState<LocalSetlist | null>(null);
 
   const loadBankData = useCallback(async () => {
@@ -222,6 +226,17 @@ export function SongbankPage() {
     }
   }
 
+  async function handleShareOfflineFile() {
+    if (!songbank || sharingBundle) return;
+    setSharingBundle(true);
+    try {
+      const file = await createSongbankBundleFile(songbank.id, db);
+      await shareOrDownloadBundleFile(file, songbank.name);
+    } finally {
+      setSharingBundle(false);
+    }
+  }
+
   function renderSaveToOrgButton(song: LocalSong, compact: boolean) {
     if (!songbank?.churchId) return null;
     const alreadyInOrg = orgSongSignatures.has(
@@ -314,6 +329,24 @@ export function SongbankPage() {
             <Users className="h-4 w-4 text-sky-400" />
             Roster ({roster.length})
           </button>
+
+          <button
+            type="button"
+            disabled={sharingBundle}
+            onClick={() => void handleShareOfflineFile()}
+            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-zinc-900 px-3 py-2 text-xs font-semibold text-zinc-200 ring-1 ring-zinc-800 hover:bg-zinc-800 disabled:opacity-50"
+          >
+            <Share2 className="h-4 w-4 text-emerald-400" />
+            {sharingBundle ? 'Preparing...' : 'Share Offline File'}
+          </button>
+
+          <Link
+            to={`/bank/${songbank.id}/stage?pair=1`}
+            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-zinc-900 px-3 py-2 text-xs font-semibold text-zinc-200 ring-1 ring-zinc-800 hover:bg-zinc-800"
+          >
+            <Radio className="h-4 w-4 text-amber-400" />
+            Hotspot Sync
+          </Link>
 
           <Link
             to={`/bank/${songbank.id}/stage`}

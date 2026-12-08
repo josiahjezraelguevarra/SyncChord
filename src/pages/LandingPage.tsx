@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { InteractiveHeroPreview } from '../components/public/InteractiveHeroPreview';
 import { PublicLayout } from '../components/public/PublicLayout';
+import { InstallAppPrompt } from '../components/pwa/InstallAppPrompt';
 import { db } from '../db/dexie';
 
 const HOW_TO_STEPS = [
@@ -138,6 +139,8 @@ export function LandingPage() {
               >
                 How to Use
               </Link>
+
+              <InstallAppPrompt variant="button" />
             </div>
 
             {cachedBankCount > 0 && (

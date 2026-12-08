@@ -135,3 +135,14 @@ This document tracks implementation progress across all 6 vertical-slice sprints
 - [x] **SC-1203:** Overhaul `LiveStagePage`, `KeyTransposeBar`, and `ChordSheetViewer` with compact top header, Focus Mode toggle, thumb-friendly bottom transport bar, snap-scrolling section pills, and drawer quick filter
 - [x] **SC-1204:** Mobile-first `RawChordProEditor` Write/Preview tabs, sticky bottom chord palette in `TapToDropEditor`, and sticky save headers in `SongEditorPage` & `ChurchSongEditorPage`
 - [x] **SC-1205:** Mobile-first polish on `HomePage`, `SongbankPage`, `ChurchHubPage`, `PublicLayout`, `CookieConsentBanner`, `LandingPage`, `CookiesPolicyPage`, and `PairRedirectPage`, plus `ModalSheet` & `RawChordProEditor` Vitest specs
+
+---
+
+## Sprint 13 — Offline Resilience (`L1`–`L6`), "Sync Once" P2P & Installable App (`App-1`)
+**Goal:** Eliminate solvable offline stage limitations ("Sync Once & Good to Go" P2P, `.syncchord` AirDrop/Quick Share bundles for Songbanks & Organizations, persistent storage guardrails, non-destructive conflict versioning, flaky Wi-Fi fallback, and production D1 binding fix) and turn SyncChord into an installable PWA app.
+
+- [x] **SC-1301 (`L6`):** Point `wrangler.jsonc` `"DB"` to production D1 database ID + add `isNetworkError` cache fallback for flaky venue Wi-Fi in `backend.ts`, `api.ts`, and `churchApi.ts`
+- [x] **SC-1302 (`L5`):** Non-destructive offline edit conflict auto-forking (`p_expected_updated_at`) across `worker/rpc.ts`, `syncQueue.ts`, `api.ts`, and `churchApi.ts`
+- [x] **SC-1303 (`L1`):** "Sync Once & Good to Go" P2P `SyncTransferProgress` (`bridgeCore.ts`, `useDualBridgeSync.ts`, `OfflineQrModal.tsx`, `PairRedirectPage.tsx`, `LiveStagePage.tsx`)
+- [x] **SC-1304 (`L2`–`L4`):** `.syncchord` compressed share/backup bundles (`offlineBundle.ts`), persistent storage + iOS Home Screen guard (`storagePersistence.ts`), and export/import/backup UX across `HomePage.tsx`, `SongbankPage.tsx`, `ChurchHubPage.tsx`, and `CookiesPolicyPage.tsx`
+- [x] **SC-1305 (`App-1`):** `InstallAppPrompt`, `usePwaInstall`, stage-safe `PwaUpdateToast`, `apple-touch-icon.png`, split `any`/`maskable` icons, shortcuts, `.syncchord` `file_handlers`, and `LaunchQueueHandler`

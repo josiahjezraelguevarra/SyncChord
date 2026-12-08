@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { db, type MemberRole } from '../db/dexie';
 import { DualBridgeEngine } from './bridgeCore';
 import { CloudflareRoomTransport } from './cloudflareWsTransport';
-import type { LiveRoomState, PeerInfo, TransportMode } from './types';
+import type { LiveRoomState, PeerInfo, SyncTransferProgress, TransportMode } from './types';
 import { WebRtcMeshTransport } from './webrtcQrTransport';
 
 export interface UseDualBridgeSyncParams {
@@ -14,12 +14,21 @@ export interface UseDualBridgeSyncParams {
   initialState?: LiveRoomState | null;
 }
 
+const IDLE_TRANSFER: SyncTransferProgress = {
+  status: 'idle',
+  songsReceived: 0,
+  songsTotal: 0,
+  setlistsReceived: 0,
+  setlistsTotal: 0,
+};
+
 export function useDualBridgeSync(params: UseDualBridgeSyncParams) {
   const [liveState, setLiveState] = useState<LiveRoomState | null>(params.initialState ?? null);
   const [peers, setPeers] = useState<PeerInfo[]>([]);
   const [transportMode, setTransportMode] = useState<TransportMode>('offline');
   const [isBridgeNode, setIsBridgeNode] = useState(false);
   const [hydratedVersion, setHydratedVersion] = useState(0);
+  const [transferProgress, setTransferProgress] = useState<SyncTransferProgress>(IDLE_TRANSFER);
 
   const engineRef = useRef<DualBridgeEngine | null>(null);
   const meshRef = useRef<WebRtcMeshTransport | null>(null);
@@ -55,6 +64,7 @@ export function useDualBridgeSync(params: UseDualBridgeSyncParams) {
         setIsBridgeNode(bridge);
       },
       onHydrated: () => setHydratedVersion((v) => v + 1),
+      onTransferProgress: (progress) => setTransferProgress(progress),
     });
 
     engineRef.current = engine;
@@ -97,6 +107,10 @@ export function useDualBridgeSync(params: UseDualBridgeSyncParams) {
     [],
   );
 
+  const disconnectMesh = useCallback(() => {
+    meshRef.current?.closeAll();
+  }, []);
+
   return {
     liveState,
     broadcastLiveState,
@@ -105,5 +119,7 @@ export function useDualBridgeSync(params: UseDualBridgeSyncParams) {
     isBridgeNode,
     webrtcTransport,
     hydratedVersion,
+    transferProgress,
+    disconnectMesh,
   };
 }

@@ -1,8 +1,9 @@
 import { useEffect, useId, useState } from 'react';
-import { Camera, Check, Copy, QrCode, Radio } from 'lucide-react';
+import { Camera, Check, CheckCircle2, Copy, Power, QrCode, Radio } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { Html5Qrcode } from 'html5-qrcode';
 import { buildCopyToken, buildPairingUrl } from '../../lib/sdpCompressor';
+import type { SyncTransferProgress } from '../../sync/types';
 import type { WebRtcMeshTransport } from '../../sync/webrtcQrTransport';
 import { ModalSheet } from '../ui/ModalSheet';
 
@@ -10,6 +11,8 @@ interface OfflineQrModalProps {
   isOpen: boolean;
   transport: WebRtcMeshTransport | null;
   initialOfferToken?: string;
+  transferProgress?: SyncTransferProgress;
+  onDisconnectMesh?: () => void;
   onClose: () => void;
   onPaired?: (songbankId?: string) => void;
 }
@@ -20,6 +23,8 @@ export function OfflineQrModal({
   isOpen,
   transport,
   initialOfferToken,
+  transferProgress,
+  onDisconnectMesh,
   onClose,
   onPaired,
 }: OfflineQrModalProps) {
@@ -172,13 +177,87 @@ export function OfflineQrModal({
         setScanning(false);
         onClose();
       }}
-      title="Hotspot P2P Pairing (Mesh WebRTC)"
-      subtitle="Pair devices over a phone Wi-Fi hotspot with zero internet."
+      title="Offline Hotspot Sync (Sync Once or Live)"
+      subtitle="Transfer missing charts over a phone hotspot with zero internet, then disconnect or stay synced."
       icon={<Radio className="h-5 w-5 text-amber-400" />}
       closeLabel="Close P2P pairing modal"
       maxWidth="lg"
     >
       <div>
+        {transferProgress?.status === 'syncing' && (
+          <div className="mb-4 space-y-2 rounded-2xl border border-amber-500/35 bg-amber-500/10 p-3.5 text-xs text-amber-100">
+            <div className="flex items-center justify-between font-semibold">
+              <span>
+                Downloading offline charts{transferProgress.peerName ? ` from ${transferProgress.peerName}` : ''}...
+              </span>
+              <span className="font-mono text-amber-300">
+                {transferProgress.songsReceived}/{transferProgress.songsTotal} songs
+              </span>
+            </div>
+            <div className="h-2 overflow-hidden rounded-full bg-zinc-950">
+              <div
+                className="h-full rounded-full bg-amber-400 transition-all"
+                style={{
+                  width: `${Math.min(
+                    100,
+                    Math.round(
+                      ((transferProgress.songsReceived + transferProgress.setlistsReceived) /
+                        Math.max(1, transferProgress.songsTotal + transferProgress.setlistsTotal)) *
+                        100,
+                    ),
+                  )}%`,
+                }}
+              />
+            </div>
+          </div>
+        )}
+
+        {transferProgress?.status === 'complete' && (
+          <div className="mb-4 space-y-3 rounded-2xl border border-emerald-500/40 bg-emerald-500/10 p-4 text-xs text-emerald-100">
+            <div className="flex items-start gap-2.5">
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
+              <div>
+                <p className="font-bold text-emerald-200">
+                  All charts saved offline — good to go!
+                </p>
+                <p className="mt-0.5 text-emerald-200/80">
+                  Synced {transferProgress.songsTotal} song
+                  {transferProgress.songsTotal === 1 ? '' : 's'} and{' '}
+                  {transferProgress.setlistsTotal} setlist
+                  {transferProgress.setlistsTotal === 1 ? '' : 's'} onto this device. You can safely
+                  disconnect to save battery or stay connected for live MD cues.
+                </p>
+              </div>
+            </div>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {onDisconnectMesh && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setScanning(false);
+                    onDisconnectMesh();
+                    onClose();
+                  }}
+                  className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl bg-emerald-500 px-3 py-2 text-xs font-bold text-zinc-950 hover:bg-emerald-400"
+                >
+                  <Power className="h-3.5 w-3.5" />
+                  Done — Disconnect &amp; Play
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  setScanning(false);
+                  onClose();
+                }}
+                className="inline-flex min-h-[42px] items-center justify-center rounded-xl border border-emerald-500/40 bg-zinc-950/70 px-3 py-2 text-xs font-semibold text-emerald-200 hover:bg-zinc-900"
+              >
+                Keep Live Sync On
+              </button>
+            </div>
+          </div>
+        )}
+
         <div className="grid w-full grid-cols-2 rounded-xl bg-zinc-950 p-1 ring-1 ring-zinc-800">
           <button
             type="button"

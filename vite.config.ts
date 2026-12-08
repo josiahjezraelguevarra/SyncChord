@@ -8,12 +8,12 @@ export default defineConfig({
     react(),
     tailwindcss(),
     VitePWA({
-      registerType: 'autoUpdate',
-      includeAssets: ['favicon.svg', 'pwa-192x192.png', 'pwa-512x512.png'],
+      registerType: 'prompt',
+      includeAssets: ['favicon.svg', 'pwa-192x192.png', 'pwa-512x512.png', 'apple-touch-icon.png'],
       manifest: {
         name: 'SyncChord',
         short_name: 'SyncChord',
-        description: 'Zero-login offline & online live band chord and lyric sync PWA',
+        description: 'Zero-login offline & online live band chord and lyric sync app',
         theme_color: '#09090b',
         background_color: '#09090b',
         display: 'standalone',
@@ -24,16 +24,44 @@ export default defineConfig({
             src: '/pwa-192x192.png',
             sizes: '192x192',
             type: 'image/png',
-            purpose: 'any maskable',
+            purpose: 'any',
+          },
+          {
+            src: '/pwa-192x192.png',
+            sizes: '192x192',
+            type: 'image/png',
+            purpose: 'maskable',
           },
           {
             src: '/pwa-512x512.png',
             sizes: '512x512',
             type: 'image/png',
-            purpose: 'any maskable',
+            purpose: 'any',
+          },
+          {
+            src: '/pwa-512x512.png',
+            sizes: '512x512',
+            type: 'image/png',
+            purpose: 'maskable',
           },
         ],
-      },
+        shortcuts: [
+          {
+            name: 'Band Workspace',
+            short_name: 'Workspace',
+            url: '/app',
+            icons: [{ src: '/pwa-192x192.png', sizes: '192x192', type: 'image/png' }],
+          },
+        ],
+        file_handlers: [
+          {
+            action: '/app',
+            accept: {
+              'application/vnd.syncchord+octet-stream': ['.syncchord'],
+            },
+          },
+        ],
+      } as unknown as Record<string, unknown>,
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}'],
         navigateFallback: 'index.html',

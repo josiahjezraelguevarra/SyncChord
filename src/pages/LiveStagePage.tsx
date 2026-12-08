@@ -65,7 +65,7 @@ export function LiveStagePage() {
   const [capoFret, setCapoFret] = useState(0);
   const [prefs, setPrefs] = useState<StagePreferences>(() => getStagePreferences());
 
-  const [showQrModal, setShowQrModal] = useState(false);
+  const [showQrModal, setShowQrModal] = useState(searchParams.get('pair') === '1');
   const [showDrawer, setShowDrawer] = useState(false);
   const [compactControls, setCompactControls] = useState(false);
   const [drawerQuery, setDrawerQuery] = useState('');
@@ -116,6 +116,8 @@ export function LiveStagePage() {
     isBridgeNode,
     webrtcTransport,
     hydratedVersion,
+    transferProgress,
+    disconnectMesh,
   } = useDualBridgeSync({
     songbankId,
     realtimeTopic: songbank?.realtimeTopic ?? '',
@@ -642,6 +644,8 @@ export function LiveStagePage() {
       <OfflineQrModal
         isOpen={showQrModal}
         transport={webrtcTransport}
+        transferProgress={transferProgress}
+        onDisconnectMesh={disconnectMesh}
         onClose={() => setShowQrModal(false)}
       />
     </div>

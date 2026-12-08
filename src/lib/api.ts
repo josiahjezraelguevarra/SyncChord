@@ -408,43 +408,50 @@ export async function joinSongbankByCode(
   const online = isBrowserOnline(options.isOnline);
 
   if (online && client) {
-    const { data: joinData, error: joinError } = await client.rpc('join_songbank', {
+    const {
+      data: joinData,
+      error: joinError,
+      isNetworkError,
+    } = await client.rpc('join_songbank', {
       p_code: cleanCode,
       p_device_id: deviceId,
       p_stage_name: cleanStageName,
     });
 
     if (joinError) {
-      throw new Error(joinError.message || 'Unable to join Songbank.');
-    }
-
-    const joined = joinData as { songbank: ServerSongbankRow; device: ServerDeviceRow };
-    const { data: snapshotData, error: snapshotError } = await client.rpc(
-      'get_songbank_snapshot',
-      {
-        p_songbank_id: joined.songbank.id,
-        p_device_id: deviceId,
-      },
-    );
-
-    if (!snapshotError && snapshotData && typeof snapshotData === 'object') {
-      const hydrated = await applySnapshotToDexie(
-        database,
-        snapshotData as SnapshotPayload,
-        deviceId,
+      if (!isNetworkError) {
+        throw new Error(joinError.message || 'Unable to join Songbank.');
+      }
+      // Flaky venue Wi-Fi fallback: continue to local cache lookup below
+    } else {
+      const joined = joinData as { songbank: ServerSongbankRow; device: ServerDeviceRow };
+      const { data: snapshotData, error: snapshotError } = await client.rpc(
+        'get_songbank_snapshot',
+        {
+          p_songbank_id: joined.songbank.id,
+          p_device_id: deviceId,
+        },
       );
-      return {
-        songbank: hydrated.songbank,
-        membership: hydrated.membership,
-        source: 'cloud',
-      };
-    }
 
-    const bank = mapServerSongbank(joined.songbank, 'synced');
-    const membership = mapServerMembership(joined.device, deviceId);
-    await database.songbanks.put(bank);
-    await database.memberships.put(membership);
-    return { songbank: bank, membership, source: 'cloud' };
+      if (!snapshotError && snapshotData && typeof snapshotData === 'object') {
+        const hydrated = await applySnapshotToDexie(
+          database,
+          snapshotData as SnapshotPayload,
+          deviceId,
+        );
+        return {
+          songbank: hydrated.songbank,
+          membership: hydrated.membership,
+          source: 'cloud',
+        };
+      }
+
+      const bank = mapServerSongbank(joined.songbank, 'synced');
+      const membership = mapServerMembership(joined.device, deviceId);
+      await database.songbanks.put(bank);
+      await database.memberships.put(membership);
+      return { songbank: bank, membership, source: 'cloud' };
+    }
   }
 
   const cachedBanks = await database.songbanks.toArray();
@@ -575,6 +582,8 @@ export async function saveSongLocalFirst(
   const safeBpm = Math.max(20, Math.min(300, Math.round(options.tempoBpm || 120)));
 
   const cleanVersionLabel = (options.versionLabel ?? '').trim();
+  const previousSong = options.songId ? await database.songs.get(songId) : undefined;
+  const baseUpdatedAt = previousSong?.updatedAt;
 
   let song: LocalSong = {
     id: songId,
@@ -604,11 +613,20 @@ export async function saveSongLocalFirst(
         p_original_key: song.originalKey,
         p_tempo_bpm: song.tempoBpm,
         p_chordpro_content: song.chordproContent,
+        p_expected_updated_at: baseUpdatedAt ?? null,
       });
 
       if (!error && data && typeof data === 'object') {
-        song = mapServerSong(data as ServerSongRow);
-        await database.songs.put(song);
+        const resObj = data as ServerSongRow & {
+          conflict_forked?: boolean;
+          existing_song?: ServerSongRow;
+        };
+        song = mapServerSong(resObj);
+        if (resObj.conflict_forked && resObj.existing_song) {
+          await database.songs.bulkPut([mapServerSong(resObj.existing_song), song]);
+        } else {
+          await database.songs.put(song);
+        }
         return { song, synced: true };
       }
     } catch {
@@ -628,6 +646,7 @@ export async function saveSongLocalFirst(
       originalKey: song.originalKey,
       tempoBpm: song.tempoBpm,
       chordproContent: song.chordproContent,
+      baseUpdatedAt,
     },
   });
 

@@ -215,6 +215,25 @@ describe('DualBridgeEngine (Cloud <-> WebRTC Bridge, Mesh Dedup & P2P Hydration)
       mesh: meshB,
     });
 
+    const progressUpdates: Array<{ status: string; songsReceived: number; songsTotal: number }> = [];
+    const engineBWithProgress = engineB;
+    engineBWithProgress.destroy();
+
+    const trackedB = new DualBridgeEngine({
+      songbankId: 'bank-1',
+      memberId: 'm-b',
+      stageName: 'Joiner B',
+      database: dbB,
+      cloud: cloudB,
+      mesh: meshB,
+      onTransferProgress: (p) =>
+        progressUpdates.push({
+          status: p.status,
+          songsReceived: p.songsReceived,
+          songsTotal: p.songsTotal,
+        }),
+    });
+
     // B connects to A -> B sends STATE_REQUEST
     meshB.setPeers([{ id: 'peer-a', stageName: 'MD A', role: 'md', source: 'webrtc' }]);
     const reqFromB = meshB.directSends.find((d) => d.packet.type === 'STATE_REQUEST');
@@ -226,8 +245,9 @@ describe('DualBridgeEngine (Cloud <-> WebRTC Bridge, Mesh Dedup & P2P Hydration)
     expect(manifestFromA).toBeDefined();
 
     // B receives MANIFEST_SUMMARY -> creates Songbank locally and sends DATA_REQUEST for song-99
-    await engineB.handleIncomingPacket(manifestFromA!.packet, 'webrtc', 'peer-a');
+    await trackedB.handleIncomingPacket(manifestFromA!.packet, 'webrtc', 'peer-a');
     expect((await dbB.songbanks.get('bank-1'))?.name).toBe('Offline Gig');
+    expect(progressUpdates[0]).toEqual({ status: 'syncing', songsReceived: 0, songsTotal: 1 });
     const dataReq = meshB.directSends.find((d) => d.packet.type === 'DATA_REQUEST');
     expect(dataReq).toBeDefined();
 
@@ -239,14 +259,19 @@ describe('DualBridgeEngine (Cloud <-> WebRTC Bridge, Mesh Dedup & P2P Hydration)
     expect(chunks.length).toBeGreaterThan(0);
 
     for (const chunk of chunks) {
-      await engineB.handleIncomingPacket(chunk, 'webrtc', 'peer-a');
+      await trackedB.handleIncomingPacket(chunk, 'webrtc', 'peer-a');
     }
 
     const hydratedSong = await dbB.songs.get('song-99');
     expect(hydratedSong?.title).toBe('Holy Forever');
     expect(hydratedSong?.originalKey).toBe('Db');
+    expect(progressUpdates[progressUpdates.length - 1]).toEqual({
+      status: 'complete',
+      songsReceived: 1,
+      songsTotal: 1,
+    });
 
     engineA.destroy();
-    engineB.destroy();
+    trackedB.destroy();
   });
 });

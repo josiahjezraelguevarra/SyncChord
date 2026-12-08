@@ -401,35 +401,42 @@ export async function joinChurchByCode(options: {
   const online = isBrowserOnline(options.isOnline);
 
   if (online && client) {
-    const { data: joinData, error: joinError } = await client.rpc('join_church', {
+    const {
+      data: joinData,
+      error: joinError,
+      isNetworkError,
+    } = await client.rpc('join_church', {
       p_code: cleanCode,
       p_device_id: deviceId,
       p_stage_name: cleanStageName,
     });
     if (joinError) {
-      throw new Error(joinError.message || 'Unable to join Organization.');
+      if (!isNetworkError) {
+        throw new Error(joinError.message || 'Unable to join Organization.');
+      }
+      // Flaky venue Wi-Fi fallback: continue to local cache lookup below
+    } else {
+      const joined = joinData as { church: ServerChurchRow; device: ServerChurchDeviceRow };
+      const { data: snapData, error: snapError } = await client.rpc('get_church_snapshot', {
+        p_church_id: joined.church.id,
+        p_device_id: deviceId,
+      });
+
+      if (!snapError && snapData && typeof snapData === 'object') {
+        const hydrated = await applyChurchSnapshotToDexie(
+          database,
+          snapData as ChurchSnapshotPayload,
+          deviceId,
+        );
+        return { ...hydrated, source: 'cloud' };
+      }
+
+      const church = mapServerChurch(joined.church, 'synced');
+      const membership = mapServerChurchMembership(joined.device, deviceId);
+      await database.churches.put(church);
+      await database.churchMemberships.put(membership);
+      return { church, membership, source: 'cloud' };
     }
-
-    const joined = joinData as { church: ServerChurchRow; device: ServerChurchDeviceRow };
-    const { data: snapData, error: snapError } = await client.rpc('get_church_snapshot', {
-      p_church_id: joined.church.id,
-      p_device_id: deviceId,
-    });
-
-    if (!snapError && snapData && typeof snapData === 'object') {
-      const hydrated = await applyChurchSnapshotToDexie(
-        database,
-        snapData as ChurchSnapshotPayload,
-        deviceId,
-      );
-      return { ...hydrated, source: 'cloud' };
-    }
-
-    const church = mapServerChurch(joined.church, 'synced');
-    const membership = mapServerChurchMembership(joined.device, deviceId);
-    await database.churches.put(church);
-    await database.churchMemberships.put(membership);
-    return { church, membership, source: 'cloud' };
   }
 
   const cachedChurches = await database.churches.toArray();
@@ -893,6 +900,8 @@ export async function saveChurchSongLocalFirst(options: {
   const songId = options.songId ?? generateUuid();
   const safeBpm = Math.max(20, Math.min(300, Math.round(options.tempoBpm || 120)));
   const cleanVersionLabel = (options.versionLabel ?? '').trim();
+  const previousSong = options.songId ? await database.churchSongs.get(songId) : undefined;
+  const baseUpdatedAt = previousSong?.updatedAt;
 
   let song: LocalChurchSong = {
     id: songId,
@@ -922,10 +931,19 @@ export async function saveChurchSongLocalFirst(options: {
         p_default_key: song.defaultKey,
         p_tempo_bpm: song.tempoBpm,
         p_chordpro_content: song.chordproContent,
+        p_expected_updated_at: baseUpdatedAt ?? null,
       });
       if (!error && data && typeof data === 'object') {
-        song = mapServerChurchSong(data as ServerChurchSongRow);
-        await database.churchSongs.put(song);
+        const resObj = data as ServerChurchSongRow & {
+          conflict_forked?: boolean;
+          existing_song?: ServerChurchSongRow;
+        };
+        song = mapServerChurchSong(resObj);
+        if (resObj.conflict_forked && resObj.existing_song) {
+          await database.churchSongs.bulkPut([mapServerChurchSong(resObj.existing_song), song]);
+        } else {
+          await database.churchSongs.put(song);
+        }
         return { song, synced: true };
       }
     } catch {
@@ -945,6 +963,7 @@ export async function saveChurchSongLocalFirst(options: {
       defaultKey: song.defaultKey,
       tempoBpm: song.tempoBpm,
       chordproContent: song.chordproContent,
+      baseUpdatedAt,
     },
   });
 

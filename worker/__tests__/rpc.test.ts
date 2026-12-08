@@ -153,10 +153,14 @@ function createMockD1(): D1Database {
 
         // Songs & Setlists (basic snapshot & upsert queries)
         if (clean.startsWith('SELECT * FROM songs WHERE songbank_id = ?')) {
-          return { results: tables.songs.filter((r) => r.songbank_id === args[0]) as T[] };
+          return {
+            results: tables.songs.filter((r) => r.songbank_id === args[0]).map((r) => ({ ...r })) as T[],
+          };
         }
         if (clean.startsWith('SELECT * FROM songs WHERE id = ?')) {
-          return { results: tables.songs.filter((r) => r.id === args[0]) as T[] };
+          return {
+            results: tables.songs.filter((r) => r.id === args[0]).map((r) => ({ ...r })) as T[],
+          };
         }
         if (clean.startsWith('INSERT INTO songs')) {
           tables.songs.push({
@@ -193,10 +197,14 @@ function createMockD1(): D1Database {
 
         // Church master songs
         if (clean.startsWith('SELECT * FROM church_songs WHERE id = ?')) {
-          return { results: tables.church_songs.filter((r) => r.id === args[0]) as T[] };
+          return {
+            results: tables.church_songs.filter((r) => r.id === args[0]).map((r) => ({ ...r })) as T[],
+          };
         }
         if (clean.startsWith('SELECT * FROM church_songs WHERE church_id = ?')) {
-          return { results: tables.church_songs.filter((r) => r.church_id === args[0]) as T[] };
+          return {
+            results: tables.church_songs.filter((r) => r.church_id === args[0]).map((r) => ({ ...r })) as T[],
+          };
         }
         if (clean.startsWith('INSERT INTO church_songs')) {
           tables.church_songs.push({
@@ -451,5 +459,79 @@ describe('worker executeRpc (D1 SQLite)', () => {
 
     expect(chV1.version_label).toBe('Original');
     expect(chV2.version_label).toBe('Youth');
+  });
+
+  it('auto-forks an offline conflict copy instead of overwriting newer cloud song edits', async () => {
+    const d1 = createMockD1();
+
+    await executeRpc(d1, 'create_songbank', {
+      p_id: 'bank-c',
+      p_name: 'Conflict Test',
+      p_md_code: 'MD-1010',
+      p_collab_code: 'EDIT-2020',
+      p_view_code: 'JAM-3030',
+      p_device_id: 'dev-md',
+      p_stage_name: 'Josiah',
+    });
+
+    await executeRpc(d1, 'join_songbank', {
+      p_code: 'EDIT-2020',
+      p_device_id: 'dev-sarah',
+      p_stage_name: 'Sarah',
+    });
+
+    // Initial online save
+    const initial = (await executeRpc(d1, 'upsert_song', {
+      p_songbank_id: 'bank-c',
+      p_device_id: 'dev-md',
+      p_song_id: 'song-conflict',
+      p_title: 'Praise',
+      p_artist: 'Elevation',
+      p_version_label: 'Original',
+      p_original_key: 'A',
+      p_tempo_bpm: 127,
+      p_chordpro_content: '[A]Let everything',
+    })) as { updated_at: string };
+    const initialUpdatedAt = initial.updated_at;
+
+    // MD saves a newer edit online while Sarah is offline (force newer timestamp cleanly)
+    await new Promise((r) => setTimeout(r, 10));
+    await executeRpc(d1, 'upsert_song', {
+      p_songbank_id: 'bank-c',
+      p_device_id: 'dev-md',
+      p_song_id: 'song-conflict',
+      p_title: 'Praise',
+      p_artist: 'Elevation',
+      p_version_label: 'Original',
+      p_original_key: 'B',
+      p_tempo_bpm: 127,
+      p_chordpro_content: '[B]Let everything that has breath',
+      p_expected_updated_at: initialUpdatedAt,
+    });
+
+    // Sarah comes online and flushes her stale offline edit using initialUpdatedAt -> auto-forks!
+    const forked = (await executeRpc(d1, 'upsert_song', {
+      p_songbank_id: 'bank-c',
+      p_device_id: 'dev-sarah',
+      p_song_id: 'song-conflict',
+      p_title: 'Praise',
+      p_artist: 'Elevation',
+      p_version_label: 'Original',
+      p_original_key: 'A',
+      p_tempo_bpm: 127,
+      p_chordpro_content: '[A]Sarah offline acoustic bridge',
+      p_expected_updated_at: initialUpdatedAt,
+    })) as { id: string; conflict_forked?: boolean; version_label: string; existing_song?: { original_key: string } };
+
+    expect(forked.conflict_forked).toBe(true);
+    expect(forked.id).not.toBe('song-conflict');
+    expect(forked.version_label).toBe('Original (Offline - Sarah)');
+    expect(forked.existing_song?.original_key).toBe('B');
+
+    const snapshot = (await executeRpc(d1, 'get_songbank_snapshot', {
+      p_songbank_id: 'bank-c',
+      p_device_id: 'dev-md',
+    })) as { songs: Array<Record<string, unknown>> };
+    expect(snapshot.songs).toHaveLength(2);
   });
 });

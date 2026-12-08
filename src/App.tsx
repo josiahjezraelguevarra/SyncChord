@@ -1,9 +1,11 @@
 import { useEffect } from 'react';
-import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { BrowserRouter, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { CookieConsentBanner } from './components/public/CookieConsentBanner';
+import { PwaUpdateToast } from './components/pwa/PwaUpdateToast';
 import { db } from './db/dexie';
 import { startSyncQueueAutoFlush } from './db/syncQueue';
-import { getOrCreateDeviceId } from './lib/deviceIdentity';
+import { getOrCreateDeviceId, getStageName } from './lib/deviceIdentity';
+import { importOfflineBundleFromFile } from './lib/offlineBundle';
 import { getRpcClient } from './lib/backend';
 import { ChurchHubPage } from './pages/ChurchHubPage';
 import { ChurchSongEditorPage } from './pages/ChurchSongEditorPage';
@@ -35,6 +37,39 @@ function ScrollManager() {
   return null;
 }
 
+function LaunchQueueHandler() {
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    const win = window as unknown as {
+      launchQueue?: {
+        setConsumer: (
+          cb: (launchParams: { files?: Array<{ getFile: () => Promise<File> }> }) => void,
+        ) => void;
+      };
+    };
+    if (!win.launchQueue?.setConsumer) {
+      return;
+    }
+
+    win.launchQueue.setConsumer((launchParams) => {
+      const fileHandle = launchParams.files?.[0];
+      if (!fileHandle) return;
+      void fileHandle
+        .getFile()
+        .then((file) => importOfflineBundleFromFile(file, getStageName() || 'Musician', db))
+        .then((summary) => {
+          navigate(summary.targetRoute);
+        })
+        .catch(() => {
+          // Ignore invalid launch file
+        });
+    });
+  }, [navigate]);
+
+  return null;
+}
+
 export default function App() {
   useEffect(() => {
     const client = getRpcClient();
@@ -44,6 +79,7 @@ export default function App() {
   return (
     <BrowserRouter>
       <ScrollManager />
+      <LaunchQueueHandler />
       <Routes>
         <Route path="/" element={<LandingPage />} />
         <Route path="/app" element={<HomePage />} />
@@ -63,6 +99,7 @@ export default function App() {
         <Route path="/pair" element={<PairRedirectPage />} />
       </Routes>
       <CookieConsentBanner />
+      <PwaUpdateToast />
     </BrowserRouter>
   );
 }

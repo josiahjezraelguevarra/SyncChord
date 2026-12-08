@@ -15,6 +15,7 @@ import {
   QrCode,
   Search,
   Send,
+  Share2,
   Trash2,
   UserPlus,
 } from 'lucide-react';
@@ -44,6 +45,7 @@ import {
   saveChurchSingerLocalFirst,
 } from '../lib/churchApi';
 import { getStageName } from '../lib/deviceIdentity';
+import { createOrganizationBundleFile, shareOrDownloadBundleFile } from '../lib/offlineBundle';
 import { formatVersionBadge, groupSongsByTitle } from '../lib/songGrouping';
 
 type HubTab = 'songs' | 'singers' | 'songbanks';
@@ -85,6 +87,7 @@ export function ChurchHubPage() {
     label: string;
   } | null>(null);
   const [selectedDestBankId, setSelectedDestBankId] = useState('');
+  const [sharingBundle, setSharingBundle] = useState(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const repertoireRef = useRef<HTMLDivElement | null>(null);
 
@@ -303,6 +306,22 @@ export function ChurchHubPage() {
     showToast(`Sent "${sendTarget.song.title}" (${sendTarget.label}) to ${destName}`);
   }
 
+  async function handleShareOfflineOrgFile() {
+    if (!church || sharingBundle) return;
+    setSharingBundle(true);
+    try {
+      const file = await createOrganizationBundleFile(church.id, db);
+      const outcome = await shareOrDownloadBundleFile(file, church.name);
+      if (outcome === 'shared') {
+        showToast('Shared offline Organization file!');
+      } else if (outcome === 'downloaded') {
+        showToast('Downloaded offline Organization file (.syncchord)');
+      }
+    } finally {
+      setSharingBundle(false);
+    }
+  }
+
   const activeSinger = singers.find((s) => s.id === selectedSingerId) ?? null;
   const activeSingerKeys = activeSinger ? keysBySinger.get(activeSinger.id) ?? [] : [];
 
@@ -335,14 +354,26 @@ export function ChurchHubPage() {
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setShowShareModal(true)}
-          className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-zinc-900 px-3.5 py-2 text-xs font-semibold text-zinc-200 ring-1 ring-zinc-800 hover:bg-zinc-800"
-        >
-          <QrCode className="h-4 w-4 text-amber-400" />
-          Share Access Codes
-        </button>
+        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+          <button
+            type="button"
+            disabled={sharingBundle}
+            onClick={() => void handleShareOfflineOrgFile()}
+            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-zinc-900 px-3.5 py-2 text-xs font-semibold text-zinc-200 ring-1 ring-zinc-800 hover:bg-zinc-800 disabled:opacity-50"
+          >
+            <Share2 className="h-4 w-4 text-emerald-400" />
+            {sharingBundle ? 'Preparing...' : 'Share Offline File'}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setShowShareModal(true)}
+            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-zinc-900 px-3.5 py-2 text-xs font-semibold text-zinc-200 ring-1 ring-zinc-800 hover:bg-zinc-800"
+          >
+            <QrCode className="h-4 w-4 text-amber-400" />
+            Share Access Codes
+          </button>
+        </div>
       </header>
 
       {toastMsg && (

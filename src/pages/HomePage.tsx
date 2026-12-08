@@ -10,7 +10,9 @@ import {
   Music2,
   Plus,
   RefreshCw,
+  ShieldCheck,
   Trash2,
+  Upload,
   User,
   Wifi,
   WifiOff,
@@ -29,10 +31,17 @@ import { flushMutationQueue, getPendingMutationCount } from '../db/syncQueue';
 import { joinSongbankByCode } from '../lib/api';
 import { joinChurchByCode } from '../lib/churchApi';
 import { getOrCreateDeviceId, getStageName, setStageName } from '../lib/deviceIdentity';
+import { importOfflineBundleFromFile } from '../lib/offlineBundle';
+import {
+  isIosSafari,
+  isStandaloneApp,
+  requestPersistentStorage,
+} from '../lib/storagePersistence';
 import { classifyRoomCode, normalizeRoomCode } from '../lib/roomCodes';
 import { getRpcClient, isCloudBackendConfigured } from '../lib/backend';
 import { CreateChurchModal } from '../components/church/CreateChurchModal';
 import { CreateSongbankModal } from '../components/home/CreateSongbankModal';
+import { InstallAppPrompt } from '../components/pwa/InstallAppPrompt';
 
 interface CachedBankSummary {
   bank: LocalSongbank;
@@ -84,6 +93,10 @@ export function HomePage() {
   const [confirmRemoveChurchId, setConfirmRemoveChurchId] = useState<string | null>(null);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [isCreateChurchOpen, setIsCreateChurchOpen] = useState(false);
+  const [storageProtected, setStorageProtected] = useState(false);
+  const [importingBundle, setImportingBundle] = useState(false);
+  const [bundleNotice, setBundleNotice] = useState<string | null>(null);
+  const importInputRef = useRef<HTMLInputElement>(null);
 
   const loadLocalCache = useCallback(async () => {
     const [
@@ -155,6 +168,11 @@ export function HomePage() {
       })),
     );
     setPendingCount(pending);
+    if (banks.length > 0 || churches.length > 0) {
+      void requestPersistentStorage().then((granted) => {
+        if (granted) setStorageProtected(true);
+      });
+    }
   }, []);
 
   useEffect(() => {
@@ -270,6 +288,32 @@ export function HomePage() {
     await loadLocalCache();
   }
 
+  async function handleImportBundleFile(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file || importingBundle) return;
+
+    setJoinError(null);
+    setBundleNotice(null);
+    setImportingBundle(true);
+    try {
+      const summary = await importOfflineBundleFromFile(file, stageName.trim() || 'Musician', db);
+      await loadLocalCache();
+      setBundleNotice(
+        `Imported "${summary.name}" (${summary.songsImported} song${
+          summary.songsImported === 1 ? '' : 's'
+        }) for offline use.`,
+      );
+      if (summary.targetRoute !== '/app') {
+        navigate(summary.targetRoute);
+      }
+    } catch (err: unknown) {
+      setJoinError(err instanceof Error ? err.message : 'Unable to import offline file.');
+    } finally {
+      setImportingBundle(false);
+    }
+  }
+
   return (
     <main className="safe-pt safe-pb mx-auto flex min-h-dvh max-w-3xl flex-col justify-between px-4 py-6 sm:px-6 sm:py-8">
       <div className="space-y-6">
@@ -285,6 +329,15 @@ export function HomePage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <InstallAppPrompt variant="pill" />
+
+            {storageProtected && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2.5 py-1 text-[11px] font-medium text-emerald-300 ring-1 ring-emerald-500/30">
+                <ShieldCheck className="h-3.5 w-3.5" />
+                Offline Protected
+              </span>
+            )}
+
             {pendingCount > 0 && (
               <button
                 type="button"
@@ -351,6 +404,24 @@ export function HomePage() {
           )}
         </section>
 
+        {bundleNotice && (
+          <div
+            role="status"
+            className="flex items-center gap-2 rounded-xl border border-emerald-500/35 bg-emerald-500/10 px-4 py-2.5 text-xs font-medium text-emerald-200"
+          >
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
+            <span>{bundleNotice}</span>
+          </div>
+        )}
+
+        {isIosSafari() && !isStandaloneApp() && (cachedBanks.length > 0 || cachedChurches.length > 0) && (
+          <div className="rounded-xl border border-amber-500/25 bg-amber-500/10 px-4 py-2.5 text-xs text-amber-200">
+            Tip for iPhone/iPad: tap <strong className="text-amber-100">Install App</strong> above
+            and add SyncChord to your Home Screen so Apple keeps your offline songs saved
+            permanently.
+          </div>
+        )}
+
         {/* Join or Create Actions */}
         <section className="grid gap-4 sm:grid-cols-2">
           <form
@@ -391,14 +462,34 @@ export function HomePage() {
               )}
             </div>
 
-            <button
-              type="submit"
-              disabled={joining || !roomCode.trim()}
-              className="mt-4 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-zinc-100 px-4 py-2.5 text-sm font-semibold text-zinc-950 transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {joining ? 'Joining...' : 'Join Room'}
-              <ArrowRight className="h-4 w-4" />
-            </button>
+            <div className="mt-4 space-y-2">
+              <button
+                type="submit"
+                disabled={joining || !roomCode.trim()}
+                className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-zinc-100 px-4 py-2.5 text-sm font-semibold text-zinc-950 transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {joining ? 'Joining...' : 'Join Room'}
+                <ArrowRight className="h-4 w-4" />
+              </button>
+
+              <input
+                ref={importInputRef}
+                type="file"
+                accept=".syncchord,application/octet-stream"
+                onChange={(e) => void handleImportBundleFile(e)}
+                className="sr-only"
+                aria-label="Import offline .syncchord file"
+              />
+              <button
+                type="button"
+                disabled={importingBundle}
+                onClick={() => importInputRef.current?.click()}
+                className="inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl border border-zinc-700/80 bg-zinc-950 px-3 py-2 text-xs font-semibold text-zinc-200 transition hover:bg-zinc-800 disabled:opacity-50"
+              >
+                <Upload className="h-3.5 w-3.5 text-amber-400" />
+                {importingBundle ? 'Importing Offline File...' : 'Import Offline File (.syncchord)'}
+              </button>
+            </div>
           </form>
 
           <div className="flex flex-col justify-between rounded-2xl border border-amber-500/25 bg-gradient-to-br from-amber-500/10 via-zinc-900/80 to-zinc-900 p-5 shadow-sm">
@@ -430,6 +521,24 @@ export function HomePage() {
             </div>
           </div>
         </section>
+
+        {bundleNotice && (
+          <div
+            role="status"
+            className="flex items-center gap-2 rounded-xl border border-emerald-500/35 bg-emerald-500/10 px-4 py-2.5 text-xs font-medium text-emerald-200"
+          >
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
+            <span>{bundleNotice}</span>
+          </div>
+        )}
+
+        {isIosSafari() && !isStandaloneApp() && (cachedBanks.length > 0 || cachedChurches.length > 0) && (
+          <div className="rounded-xl border border-amber-500/25 bg-amber-500/10 px-4 py-2.5 text-xs text-amber-200">
+            Tip for iPhone/iPad: tap <strong className="text-amber-100">Install App</strong> above
+            and add SyncChord to your Home Screen so Apple keeps your offline songs saved
+            permanently.
+          </div>
+        )}
 
         {/* Cached Organizations */}
         {cachedChurches.length > 0 && (
@@ -515,6 +624,24 @@ export function HomePage() {
               })}
             </ul>
           </section>
+        )}
+
+        {bundleNotice && (
+          <div
+            role="status"
+            className="flex items-center gap-2 rounded-xl border border-emerald-500/35 bg-emerald-500/10 px-4 py-2.5 text-xs font-medium text-emerald-200"
+          >
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
+            <span>{bundleNotice}</span>
+          </div>
+        )}
+
+        {isIosSafari() && !isStandaloneApp() && (cachedBanks.length > 0 || cachedChurches.length > 0) && (
+          <div className="rounded-xl border border-amber-500/25 bg-amber-500/10 px-4 py-2.5 text-xs text-amber-200">
+            Tip for iPhone/iPad: tap <strong className="text-amber-100">Install App</strong> above
+            and add SyncChord to your Home Screen so Apple keeps your offline songs saved
+            permanently.
+          </div>
         )}
 
         {/* Cached Offline Songbanks */}
@@ -649,6 +776,24 @@ export function HomePage() {
             </ul>
           )}
         </section>
+
+        {bundleNotice && (
+          <div
+            role="status"
+            className="flex items-center gap-2 rounded-xl border border-emerald-500/35 bg-emerald-500/10 px-4 py-2.5 text-xs font-medium text-emerald-200"
+          >
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
+            <span>{bundleNotice}</span>
+          </div>
+        )}
+
+        {isIosSafari() && !isStandaloneApp() && (cachedBanks.length > 0 || cachedChurches.length > 0) && (
+          <div className="rounded-xl border border-amber-500/25 bg-amber-500/10 px-4 py-2.5 text-xs text-amber-200">
+            Tip for iPhone/iPad: tap <strong className="text-amber-100">Install App</strong> above
+            and add SyncChord to your Home Screen so Apple keeps your offline songs saved
+            permanently.
+          </div>
+        )}
       </div>
 
       <footer className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-zinc-800/80 pt-4 text-xs text-zinc-500">

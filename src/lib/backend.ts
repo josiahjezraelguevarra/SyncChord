@@ -5,6 +5,7 @@ export interface RpcError {
 export interface RpcResult {
   data: unknown;
   error: RpcError | null;
+  isNetworkError?: boolean;
 }
 
 export interface RpcClient {
@@ -63,6 +64,7 @@ export function getRpcClient(): RpcClient | null {
           return {
             data: null,
             error: { message: parsed.error?.message || `Request failed (${res.status})` },
+            isNetworkError: res.status >= 502 && res.status <= 504,
           };
         }
 
@@ -71,6 +73,7 @@ export function getRpcClient(): RpcClient | null {
         return {
           data: null,
           error: { message: err instanceof Error ? err.message : 'Network error' },
+          isNetworkError: true,
         };
       }
     },

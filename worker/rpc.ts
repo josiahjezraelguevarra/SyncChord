@@ -136,6 +136,14 @@ function nowIso(): string {
   return new Date().toISOString();
 }
 
+function buildConflictVersionLabel(currentLabel: string, stageName: string): string {
+  const cleanStage = stageName.trim() || 'Bandmate';
+  const suffix = `Offline - ${cleanStage}`;
+  const cleanBase = currentLabel.trim();
+  const combined = cleanBase ? `${cleanBase} (${suffix})` : suffix;
+  return combined.slice(0, 60);
+}
+
 function sanitizeSongbankForRole(bank: SongbankRow, role: MemberRole) {
   return {
     id: bank.id,
@@ -428,6 +436,7 @@ export async function executeRpc(
       const originalKey = optStr(params.p_original_key) ?? 'C';
       const tempoBpm = clampInt(params.p_tempo_bpm, 120, 20, 300);
       const content = str(params.p_chordpro_content);
+      const expectedUpdatedAt = optStr(params.p_expected_updated_at);
       const now = nowIso();
 
       if (!title) throw new RpcHttpError('Song title is required');
@@ -446,6 +455,44 @@ export async function executeRpc(
         if (dev.role !== 'md' && !dev.can_edit_songs) {
           throw new RpcHttpError('Permission denied: cannot edit songs', 403);
         }
+
+        const hasConflict =
+          Boolean(expectedUpdatedAt) &&
+          existing.updated_at > expectedUpdatedAt! &&
+          (existing.chordpro_content !== content ||
+            existing.original_key !== originalKey ||
+            existing.title !== title);
+
+        if (hasConflict) {
+          const forkedId = crypto.randomUUID();
+          const forkedLabel = buildConflictVersionLabel(versionLabel, dev.stage_name);
+          await db
+            .prepare(
+              `INSERT INTO songs (id, songbank_id, added_by_name, title, artist, version_label, original_key, tempo_bpm, chordpro_content, updated_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            )
+            .bind(
+              forkedId,
+              songbankId,
+              dev.stage_name,
+              title,
+              artist,
+              forkedLabel,
+              originalKey,
+              tempoBpm,
+              content,
+              now,
+            )
+            .run();
+
+          const forked = await db.prepare('SELECT * FROM songs WHERE id = ?').bind(forkedId).first<SongRow>();
+          return {
+            ...(forked ?? {}),
+            conflict_forked: true,
+            existing_song: existing,
+          };
+        }
+
         await db
           .prepare(
             `UPDATE songs SET title = ?, artist = ?, version_label = ?, original_key = ?, tempo_bpm = ?, chordpro_content = ?, updated_at = ?
@@ -1041,6 +1088,7 @@ export async function executeRpc(
       const defaultKey = optStr(params.p_default_key) ?? 'C';
       const tempoBpm = clampInt(params.p_tempo_bpm, 120, 20, 300);
       const content = str(params.p_chordpro_content);
+      const expectedUpdatedAt = optStr(params.p_expected_updated_at);
       const now = nowIso();
 
       if (!title) throw new RpcHttpError('Song title is required');
@@ -1056,6 +1104,47 @@ export async function executeRpc(
       const existing = await db.prepare('SELECT * FROM church_songs WHERE id = ?').bind(songId).first<ChurchSongRow>();
       if (existing) {
         if (existing.church_id !== churchId) throw new RpcHttpError('Song does not belong to this Organization', 403);
+
+        const hasConflict =
+          Boolean(expectedUpdatedAt) &&
+          existing.updated_at > expectedUpdatedAt! &&
+          (existing.chordpro_content !== content ||
+            existing.default_key !== defaultKey ||
+            existing.title !== title);
+
+        if (hasConflict) {
+          const forkedId = crypto.randomUUID();
+          const forkedLabel = buildConflictVersionLabel(versionLabel, dev.stage_name);
+          await db
+            .prepare(
+              `INSERT INTO church_songs (id, church_id, title, artist, version_label, default_key, tempo_bpm, chordpro_content, added_by_name, updated_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            )
+            .bind(
+              forkedId,
+              churchId,
+              title,
+              artist,
+              forkedLabel,
+              defaultKey,
+              tempoBpm,
+              content,
+              dev.stage_name,
+              now,
+            )
+            .run();
+
+          const forked = await db
+            .prepare('SELECT * FROM church_songs WHERE id = ?')
+            .bind(forkedId)
+            .first<ChurchSongRow>();
+          return {
+            ...(forked ?? {}),
+            conflict_forked: true,
+            existing_song: existing,
+          };
+        }
+
         await db
           .prepare(
             `UPDATE church_songs SET title = ?, artist = ?, version_label = ?, default_key = ?, tempo_bpm = ?, chordpro_content = ?, updated_at = ?

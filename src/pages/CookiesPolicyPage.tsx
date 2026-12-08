@@ -1,7 +1,13 @@
-import { useCallback, useEffect, useState } from 'react';
-import { CheckCircle2, Cookie, Trash2 } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { CheckCircle2, Cookie, Download, Trash2, Upload } from 'lucide-react';
 import { PublicLayout } from '../components/public/PublicLayout';
 import { db } from '../db/dexie';
+import { getStageName } from '../lib/deviceIdentity';
+import {
+  createFullBackupFile,
+  importOfflineBundleFromFile,
+  shareOrDownloadBundleFile,
+} from '../lib/offlineBundle';
 import {
   acknowledgeStorageConsent,
   clearAllLocalSyncChordData,
@@ -52,6 +58,9 @@ export function CookiesPolicyPage() {
   const [consent, setConsent] = useState(() => getStorageConsent());
   const [confirmClear, setConfirmClear] = useState(false);
   const [clearedBanner, setClearedBanner] = useState(false);
+  const [backupBanner, setBackupBanner] = useState<string | null>(null);
+  const [backupError, setBackupError] = useState<string | null>(null);
+  const restoreInputRef = useRef<HTMLInputElement>(null);
 
   const loadCounts = useCallback(async () => {
     try {
@@ -73,9 +82,36 @@ export function CookiesPolicyPage() {
   async function handleClearAll() {
     await clearAllLocalSyncChordData(db);
     setConfirmClear(false);
+    setBackupBanner(null);
     setClearedBanner(true);
     setConsent(getStorageConsent());
     await loadCounts();
+  }
+
+  async function handleDownloadBackup() {
+    setBackupError(null);
+    const file = await createFullBackupFile(db);
+    const outcome = await shareOrDownloadBundleFile(file, 'SyncChord Device Backup');
+    if (outcome !== 'cancelled') {
+      setBackupBanner('Device backup saved! Store it safely to restore on another phone or browser.');
+    }
+  }
+
+  async function handleRestoreBackup(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setBackupError(null);
+    setClearedBanner(false);
+    try {
+      const summary = await importOfflineBundleFromFile(file, getStageName() || 'Musician', db);
+      await loadCounts();
+      setBackupBanner(
+        `Restored "${summary.name}" (${summary.songsImported} songs, ${summary.setlistsImported} setlists).`,
+      );
+    } catch (err: unknown) {
+      setBackupError(err instanceof Error ? err.message : 'Unable to restore backup file.');
+    }
   }
 
   return (
@@ -167,7 +203,45 @@ export function CookiesPolicyPage() {
             </div>
           )}
 
+          {backupBanner && (
+            <div className="flex items-center gap-2 rounded-xl border border-emerald-500/35 bg-emerald-500/10 px-4 py-3 text-xs font-medium text-emerald-200">
+              <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
+              {backupBanner}
+            </div>
+          )}
+
+          {backupError && (
+            <div className="rounded-xl border border-rose-500/35 bg-rose-500/10 px-4 py-3 text-xs text-rose-200">
+              {backupError}
+            </div>
+          )}
+
           <div className="flex flex-wrap items-center gap-3 pt-1">
+            <button
+              type="button"
+              onClick={() => void handleDownloadBackup()}
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-zinc-700 bg-zinc-950 px-4 text-xs font-semibold text-zinc-100 hover:bg-zinc-800"
+            >
+              <Download className="h-4 w-4 text-amber-400" />
+              Download Device Backup
+            </button>
+
+            <input
+              ref={restoreInputRef}
+              type="file"
+              accept=".syncchord,application/octet-stream"
+              onChange={(e) => void handleRestoreBackup(e)}
+              className="sr-only"
+              aria-label="Restore device backup file"
+            />
+            <button
+              type="button"
+              onClick={() => restoreInputRef.current?.click()}
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-zinc-700 bg-zinc-950 px-4 text-xs font-semibold text-zinc-100 hover:bg-zinc-800"
+            >
+              <Upload className="h-4 w-4 text-emerald-400" />
+              Restore Backup
+            </button>
             {!consent.acknowledged && (
               <button
                 type="button"

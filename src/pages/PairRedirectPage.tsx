@@ -22,7 +22,7 @@ export function PairRedirectPage() {
   }, [rawToken]);
 
   const targetBankId = decodedMeta?.songbankId ?? '';
-  const { peers, webrtcTransport } = useDualBridgeSync({
+  const { webrtcTransport, transferProgress, disconnectMesh } = useDualBridgeSync({
     songbankId: targetBankId,
     realtimeTopic: '',
     memberId: `p2p-${Math.random().toString(36).slice(2, 8)}`,
@@ -31,14 +31,14 @@ export function PairRedirectPage() {
   });
 
   useEffect(() => {
-    if (peers.length > 0 && targetBankId) {
+    if (transferProgress.status === 'complete' && targetBankId) {
       const timer = window.setTimeout(() => {
         navigate(`/bank/${targetBankId}/stage`);
-      }, 600);
+      }, 900);
       return () => window.clearTimeout(timer);
     }
     return undefined;
-  }, [peers.length, targetBankId, navigate]);
+  }, [transferProgress.status, targetBankId, navigate]);
 
   return (
     <main className="safe-pt safe-pb mx-auto flex min-h-dvh max-w-xl flex-col justify-center gap-5 px-4 py-10">
@@ -99,6 +99,8 @@ export function PairRedirectPage() {
           isOpen
           transport={webrtcTransport}
           initialOfferToken={rawToken}
+          transferProgress={transferProgress}
+          onDisconnectMesh={disconnectMesh}
           onClose={() => navigate('/app')}
         />
       )}
